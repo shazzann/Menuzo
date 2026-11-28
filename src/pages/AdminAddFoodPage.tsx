@@ -8,6 +8,7 @@ import { Switch } from '@/components/ui/switch';
 
 import { useApp } from '@/store';
 import { BottomNav } from '@/components/shared/BottomNav';
+import { ShopLogoAvatar } from '@/components/shared/ShopLogoAvatar';
 import { FoodAvailabilityBadge, FoodItemActionsMenu } from '@/components/admin/FoodItemActionsMenu';
 import { formatReturnTime, type FoodAvailability } from '@/lib/foodAvailability';
 import { nextBusinessDayStart } from '@/lib/timeUtils';
@@ -832,9 +833,7 @@ export function AdminAddFoodPage() {
       <div className="sticky top-0 z-40 bg-background/95 backdrop-blur-lg border-b border-border">
         <div className="flex items-center justify-between px-4 py-3">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-transparent flex items-center justify-center">
-              <img src="/logo/Logo favicon.png" alt="Logo" className="w-8 h-8 object-contain" />
-            </div>
+            <ShopLogoAvatar logo={state.shop.logo} name={state.shop.name} />
             <div>
               <h1 className="font-semibold text-sm">Menu Items</h1>
               <p className="text-xs text-muted-foreground">Manage your dishes</p>
@@ -951,8 +950,8 @@ export function AdminAddFoodPage() {
                     : `Rs. ${item.finalPrice.toFixed(2)}`}
                 </span>
                 {item.pricingType === 'variants' && item.options && item.options.length > 0 && (
-                  <span className="text-[10px] px-1.5 py-0.5 bg-primary/20 text-primary rounded-full font-medium">
-                    {item.options.length} options
+                  <span className="text-[10px] px-1.5 py-0.5 bg-primary/20 text-primary rounded-full font-medium whitespace-nowrap">
+                    {item.options.length} {item.options.length === 1 ? 'portion' : 'portions'}
                   </span>
                 )}
                 {(item.discountedPrice ?? 0) > 0 && item.pricingType !== 'variants' && (

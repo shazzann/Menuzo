@@ -1,71 +1,97 @@
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from '@/components/ui/accordion';
-import { motion } from 'framer-motion';
+import { useState } from 'react';
+import { ChevronDown } from 'lucide-react';
+import { FREE_PLAN_LIMITS, PLUS_GRACE_DAYS, PLUS_PLAN_LIMITS } from '@/lib/subscription';
+import { FinalCTASection } from '@/components/landing/FinalCTASection';
+
+const faqs = [
+  {
+    q: 'Does Menuzo handle customer ordering or payments?',
+    a: 'No. Menuzo provides fast digital menu browsing in any phone browser while customers continue placing orders directly with your restaurant staff.',
+  },
+  {
+    q: 'Do printed QR codes need replacing when prices or dishes change?',
+    a: 'No. Your printed PNG or SVG QR code keeps the same link while price adjustments and Sold out toggles update immediately online.',
+  },
+  {
+    q: 'Are multiple categories and portion sizes supported?',
+    a: `Yes. Free supports up to ${FREE_PLAN_LIMITS.categories} categories and Plus supports ${PLUS_PLAN_LIMITS.categories}, with optional Regular/Large portion pricing under individual dishes.`,
+  },
+  {
+    q: 'What happens if my menu exceeds Free plan limits?',
+    a: `The Free plan includes ${FREE_PLAN_LIMITS.items} items and ${FREE_PLAN_LIMITS.categories} categories with no card required. After a Plus subscription expires, everything stays live for a ${PLUS_GRACE_DAYS}-day grace period before items over the Free allowance are hidden until you renew.`,
+  },
+  {
+    q: 'How do custom themes, QR styling, and custom URLs work?',
+    a: 'Free plans pick from 5 preset themes with a standard square QR code. Upgrading to Plus adds custom brand colors, rounded QR patterns with your logo, and a custom URL.',
+  },
+  {
+    q: 'Can I track menu visits and QR scans?',
+    a: 'Yes. Free accounts receive basic view counts, and Plus adds 7-day and 30-day charts separating total menu views from QR scans.',
+  },
+  {
+    q: 'How can I contact Menuzo?',
+    a: 'Select Contact sales in Pricing or Support in the footer to reach our team via WhatsApp or email (menuzoapp@gmail.com).',
+  },
+];
 
 export function FAQSection() {
-  const faqs = [
-    {
-      q: 'Do I need a credit card to sign up?',
-      a: 'No, you can start building your menu completely free without a credit card. You only need one if you decide to upgrade to a paid plan later.'
-    },
-    {
-      q: 'Can customers order and pay through the menu?',
-      a: 'Currently, Menuzo is focused on providing a beautiful, fast browsing experience. Ordering and payments are on our roadmap for future updates.'
-    },
-    {
-      q: 'How do I update my menu?',
-      a: 'You can update your menu instantly from your dashboard on any device. Changes go live immediately—no need to reprint QR codes.'
-    },
-    {
-      q: 'Does it work offline?',
-      a: 'Yes, once a customer loads your menu, it works perfectly even if they lose their internet connection while browsing.'
-    },
-    {
-      q: 'Can I use my own domain name?',
-      a: 'Custom menu links are available on our Plus and Enterprise plans. Otherwise, you get a clean standard menuzo link.'
-    }
-  ];
+  const [openIndex, setOpenIndex] = useState<number | null>(0);
 
   return (
-    <section id="faq" className="py-32 px-4 bg-muted/10 relative overflow-hidden">
-      <div className="max-w-4xl mx-auto relative z-10">
-        <motion.div 
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: "-100px" }}
-          transition={{ duration: 0.6 }}
-          className="text-center mb-20"
-        >
-          <span className="inline-block px-4 py-1.5 rounded-full bg-primary/10 text-primary text-sm font-bold uppercase tracking-widest mb-4">
-            FAQ
-          </span>
-          <h2 className="text-4xl md:text-6xl font-bold tracking-tight">Common questions.</h2>
-        </motion.div>
+    <section id="faq" className="bg-background">
+      <div className="landing-section">
+        <div className="landing-container max-w-3xl">
+          <div className="mb-8 sm:mb-10">
+            <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight text-foreground">
+              Frequently asked questions
+            </h2>
+          </div>
 
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: "-100px" }}
-          transition={{ duration: 0.6, delay: 0.2 }}
-        >
-          <Accordion type="single" collapsible className="w-full">
-            {faqs.map((faq, i) => (
-              <AccordionItem key={i} value={`item-${i}`} className="border-border/50 py-4">
-                <AccordionTrigger className="text-left text-xl font-bold hover:text-primary transition-colors hover:no-underline">
-                  {faq.q}
-                </AccordionTrigger>
-                <AccordionContent className="text-muted-foreground text-lg leading-relaxed pt-2">
-                  {faq.a}
-                </AccordionContent>
-              </AccordionItem>
-            ))}
-          </Accordion>
-        </motion.div>
+          <div className="w-full border-t border-border">
+            {faqs.map((faq, index) => {
+              const isOpen = openIndex === index;
+              const panelId = `landing-faq-panel-${index}`;
+              const buttonId = `landing-faq-trigger-${index}`;
+
+              return (
+                <div key={faq.q} className="border-b border-border">
+                  <h3>
+                    <button
+                      id={buttonId}
+                      type="button"
+                      aria-expanded={isOpen}
+                      aria-controls={panelId}
+                      onClick={() => setOpenIndex(isOpen ? null : index)}
+                      className="w-full min-h-[48px] py-4 flex items-center justify-between gap-4 text-left text-base font-medium text-foreground hover:text-primary transition-colors"
+                    >
+                      <span>{faq.q}</span>
+                      <ChevronDown
+                        className={`w-4 h-4 shrink-0 text-muted-foreground transition-transform duration-150 ${
+                          isOpen ? 'rotate-180' : ''
+                        }`}
+                        strokeWidth={1.5}
+                        aria-hidden="true"
+                      />
+                    </button>
+                  </h3>
+                  {isOpen && (
+                    <div
+                      id={panelId}
+                      role="region"
+                      aria-labelledby={buttonId}
+                      className="pb-4 text-sm sm:text-base text-muted-foreground leading-relaxed"
+                    >
+                      {faq.a}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
       </div>
+
+      <FinalCTASection />
     </section>
   );
 }
