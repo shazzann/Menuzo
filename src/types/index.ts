@@ -31,7 +31,10 @@ export interface FoodItem {
   discountedPrice?: number;
   finalPrice: number;
   isSpecialOffer: boolean;
+  // Whether customers can order it right now: switched on and not sold out for today.
   isAvailable: boolean;
+  // Set while the item is sold out for today; it comes back on its own at this time.
+  unavailableUntil?: string;
   pricingType?: 'fixed' | 'variants';
   options?: FoodItemOption[];
 }
@@ -99,7 +102,8 @@ export interface User {
   shopName: string;
   shopId: string;
   subscription: {
-    plan: 'free' | 'plus' | 'pro' | 'enterprise';
+    /** A plan slug: 'free', 'plus', 'enterprise' or an admin-created plan. */
+    plan: string;
     expiresAt: Date | null;
     status: 'active' | 'expired' | 'cancelled';
   };
@@ -157,6 +161,7 @@ export type CompanyAdminSection =
   | 'shop-requests'
   | 'subscription-plans'
   | 'coupons'
+  | 'promo-codes'
   | 'promotions'
   | 'theme-library'
   | 'theme-marketplace'
@@ -212,6 +217,8 @@ export interface KPICard {
   icon: string;
   trend: 'up' | 'down' | 'neutral';
   color: string;
+  /** Hide the percent badge when there is nothing to compare against. */
+  hideChange?: boolean;
 }
 
 export interface ActivityItem {

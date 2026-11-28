@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, Check, CheckCircle2, Clock, Copy, Crown, ExternalLink, Landmark, Link2, Loader2, MessageCircle, RefreshCw, ShieldCheck, XCircle, Zap } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, CheckCircle2, Clock, Copy, Crown, ExternalLink, Landmark, Link2, Loader2, MessageCircle, RefreshCw, ShieldCheck, TicketPercent, X, XCircle, Zap } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -7,12 +7,15 @@ import { Textarea } from '@/components/ui/textarea';
 import { useApp } from '@/store';
 import { BillingService } from '@/services/billing.service';
 import { SubscriptionService } from '@/services/subscription.service';
-import { isPaidActive, PLAN_PRICING, getPlanLimits } from '@/lib/subscription';
-import { billingErrorMessage, formatPaymentAmount, isCheckoutReady, paymentWhatsAppUrl, placeholderPeriods } from '@/lib/billing';
+import { PromoCodeService } from '@/services/promo-code.service';
+import { isPaidActive, getPlanLimits, getPlanDefinition, normalizePlanSlug, planDisplayName as planName, purchasablePlans, PLAN_FEATURE_LABELS, BUILT_IN_PLANS } from '@/lib/subscription';
+import { usePlanCatalog } from '@/lib/plan-catalog';
+import { billingErrorMessage, discountedAmount, formatPaymentAmount, isCheckoutReady, paymentWhatsAppUrl, periodsForPlan, placeholderPeriods } from '@/lib/billing';
 import { getTodayDateString } from '@/lib/timeUtils';
-import type { BankTransferSettings, BillingPeriod, PaymentRequest, ShopCustomUrl } from '@/types/billing';
+import type { BankTransferSettings, BillingPeriod, PaymentRequest, PlanPrice, ShopCustomUrl } from '@/types/billing';
+import type { PromoPreview } from '@/types/promo-codes';
 import { toast } from 'sonner';
-import { SubscriptionPlanComparison } from '@/components/subscription/SubscriptionPlanComparison';
+import { SubscriptionPlanComparison, type ComparisonPlan } from '@/components/subscription/SubscriptionPlanComparison';
 
 const steps = ['Select period', 'Bank transfer', 'Verify payment'];
 const panel = 'rounded-2xl border border-border bg-card p-5 sm:p-7';
@@ -23,17 +26,21 @@ export function SubscriptionPage() {
   const foodItems = state.foodItems || [];
   const categories = state.categories || [];
   const [periods, setPeriods] = useState<BillingPeriod[]>(placeholderPeriods);
+  const [prices, setPrices] = useState<PlanPrice[]>([]);
   const [bank, setBank] = useState<BankTransferSettings | null>(null);
   const [requests, setRequests] = useState<PaymentRequest[]>([]);
   const [customUrl, setCustomUrl] = useState<ShopCustomUrl | null>(null);
-  const [selectedPlan, setSelectedPlan] = useState<'plus' | 'enterprise'>(() => {
+  // The plan picked on this page or on the landing page; null until the owner chooses.
+  const [chosenPlan, setSelectedPlan] = useState<string | null>(() => {
     try {
       if (typeof sessionStorage !== 'undefined') {
         const intent = sessionStorage.getItem('menuzo_upgrade_intent');
-        if (intent === 'enterprise') return 'enterprise';
+        if (intent) return normalizePlanSlug(intent);
       }
-    } catch {}
-    return 'plus';
+    } catch {
+      // Storage can be unavailable (private mode); fall back to the default plan.
+    }
+    return null;
   });
   const [selectedId, setSelectedId] = useState(() => {
     try {
@@ -53,26 +60,44 @@ export function SubscriptionPage() {
   const [transferMade, setTransferMade] = useState(false);
   const [receiptSent, setReceiptSent] = useState(false);
   const [form, setForm] = useState({ payerName: '', reference: '', date: getTodayDateString(), slug: '', note: '' });
+  // A checked promo code belongs to the plan it was checked for; switching plans drops it.
+  const [promoInput, setPromoInput] = useState('');
+  const [promo, setPromo] = useState<(PromoPreview & { plan: string }) | null>(null);
+  const [promoChecking, setPromoChecking] = useState(false);
+  const [promoError, setPromoError] = useState('');
   const generation = useRef(0);
   const submitLock = useRef(false);
   const pageActive = useRef(false);
   const userId = user?.id;
   const proActive = isPaidActive(user?.subscription);
-  const isEnterprise = user?.subscription?.plan === 'enterprise' && proActive;
+  const catalog = usePlanCatalog();
+  const buyablePlans = purchasablePlans();
+  const currentPlanSlug = normalizePlanSlug(user?.subscription?.plan);
+  // A plan that can no longer be bought falls back to the owner's own plan, then Plus, then the first one.
+  const selectedPlan = [chosenPlan, proActive ? currentPlanSlug : null, 'plus', buyablePlans[0]?.slug]
+    .find(slug => !!slug && buyablePlans.some(plan => plan.slug === slug)) ?? 'plus';
+  const selectedPlanDef = getPlanDefinition(selectedPlan);
+  const selectedTone = selectedPlanDef?.features.all_features && !selectedPlanDef.isPopular ? 'premium' : 'primary';
+  const currentPlanDef = getPlanDefinition(currentPlanSlug);
+  const currentPremium = proActive && !!currentPlanDef?.features.all_features && !currentPlanDef.isPopular;
   const planLimits = getPlanLimits(user?.subscription);
   const currentCategories = categories.filter(c => c.id !== 'all');
 
   // Compute price for currently selected period & plan
+  // Prices come from plan_prices; the server re-checks the same row at submit time.
+  const pricedPeriod = (plan: string, periodId: string): BillingPeriod | undefined => {
+    const period = periodsForPlan(periods, prices, plan).find(item => item.id === periodId);
+    return period ? { ...period, label: `${period.label} ${planName(plan)}` } : undefined;
+  };
+  const comparisonPlans: ComparisonPlan[] = buyablePlans.map(plan => ({ plan, periods: periodsForPlan(periods, prices, plan.slug) }));
+  const freePlan = catalog.find(plan => plan.slug === 'free') ?? BUILT_IN_PLANS[0];
   const basePeriod = periods.find(period => period.id === selectedId);
-  const currentPeriod: BillingPeriod | undefined = basePeriod ? {
-    ...basePeriod,
-    amount: selectedPlan === 'enterprise'
-      ? (basePeriod.months === 12 ? PLAN_PRICING.enterprise.annual : PLAN_PRICING.enterprise.monthly)
-      : (basePeriod.amount ?? (basePeriod.months === 12 ? PLAN_PRICING.plus.annual : PLAN_PRICING.plus.monthly)),
-    label: `${basePeriod.label} ${selectedPlan === 'enterprise' ? 'Enterprise' : 'Plus'}`,
-  } : undefined;
+  const currentPeriod = pricedPeriod(selectedPlan, selectedId);
 
   const selected = step === 0 ? currentPeriod : checkoutPeriod || undefined;
+  const activePromo = promo?.plan === selectedPlan ? promo : null;
+  const payable = selected?.amount != null && activePromo ? discountedAmount(selected.amount, activePromo.discount_percent) : selected?.amount ?? null;
+  const payableText = selected ? formatPaymentAmount(payable, selected.currency) : 'Price coming soon';
   const pending = requests.find(request => request.status === 'pending');
   const needsCustomUrl = !customUrl && !requests.some(request => request.status === 'approved');
   const requestedSlug = needsCustomUrl ? form.slug : null;
@@ -86,12 +111,13 @@ export function SubscriptionPage() {
     if (!userId || !shop.id) return;
     const requestId = ++generation.current;
     try {
-      const [availablePeriods, details, history, alias, subscription] = await Promise.all([
-        BillingService.getPeriods(), BillingService.getBankDetails(), BillingService.getRequests(shop.id),
+      const [availablePeriods, planPrices, details, history, alias, subscription] = await Promise.all([
+        BillingService.getPeriods(), BillingService.getPlanPrices(), BillingService.getBankDetails(), BillingService.getRequests(shop.id),
         BillingService.getCustomUrl(shop.id), SubscriptionService.getSubscription(userId),
       ]);
       if (requestId !== generation.current || !pageActive.current) return;
       setPeriods(availablePeriods);
+      setPrices(planPrices);
       setBank(details);
       setRequests(history);
       setCustomUrl(alias);
@@ -126,13 +152,36 @@ export function SubscriptionPage() {
     catch { toast.error('Could not copy. Please select and copy the text.'); }
   };
 
-  const planDisplayName = selectedPlan === 'enterprise' ? 'Enterprise' : 'Plus';
+  const planDisplayName = planName(selectedPlan);
+
+  const applyPromo = async () => {
+    const code = promoInput.trim().toUpperCase();
+    if (!code || !shop.id || promoChecking) return;
+    setPromoChecking(true);
+    setPromoError('');
+    try {
+      const preview = await PromoCodeService.preview(code, shop.id, selectedPlan);
+      if (!pageActive.current) return;
+      setPromo({ ...preview, plan: selectedPlan });
+      setPromoInput(preview.code);
+      setTransferMade(false);
+      setReceiptSent(false);
+      toast.success(`${preview.code} applied: ${Number(preview.discount_percent)}% off`);
+    } catch (error) {
+      if (pageActive.current) { setPromo(null); setPromoError(billingErrorMessage(error)); }
+    } finally {
+      if (pageActive.current) setPromoChecking(false);
+    }
+  };
+  const removePromo = () => { setPromo(null); setPromoInput(''); setPromoError(''); setTransferMade(false); setReceiptSent(false); };
 
   const whatsappUrl = ready && bank && selected ? paymentWhatsAppUrl(bank.whatsapp_number, [
     `Hello Menuzo, I would like to verify my ${planDisplayName} bank transfer.`,
     `Shop: ${shop.name} (${shop.username})`, `Account: ${user?.email || ''}`,
     `Plan: ${planDisplayName}`,
-    `Period: ${selected.label}`, `Amount: ${formatPaymentAmount(selected.amount, selected.currency)}`,
+    `Period: ${selected.label}`,
+    activePromo ? `Promo code: ${activePromo.code} (${Number(activePromo.discount_percent)}% off ${formatPaymentAmount(selected.amount, selected.currency)})` : '',
+    `Amount: ${payableText}`,
     `Payer: ${form.payerName.trim()}`, `Reference: ${form.reference.trim()}`, `Transfer date: ${form.date}`,
     customUrl ? `Existing custom URL: ${window.location.host}/${customUrl.slug} (keep unchanged)`
       : requestedSlug ? `Requested URL: ${requestedSlug}` : '', 'I will attach my transfer receipt here.',
@@ -157,6 +206,7 @@ export function SubscriptionPage() {
         requestedSlug,
         customerNote: form.note,
         planSlug: selectedPlan,
+        ...(activePromo ? { promoCode: activePromo.code, expectedDiscountedAmount: payable } : {}),
       });
       if (!pageActive.current) return;
       setRequests(current => [request, ...current.filter(item => item.id !== request.id)]);
@@ -165,6 +215,8 @@ export function SubscriptionPage() {
       setTransferMade(false);
       setReceiptSent(false);
       setForm({ payerName: '', reference: '', date: getTodayDateString(), slug: '', note: '' });
+      setPromo(null);
+      setPromoInput('');
       void refresh();
     } catch (error) { if (pageActive.current) setSubmitError(billingErrorMessage(error)); }
     finally { submitLock.current = false; if (pageActive.current) setSubmitting(false); }
@@ -199,22 +251,19 @@ export function SubscriptionPage() {
 
         {showComparison && (
           <SubscriptionPlanComparison
+            free={freePlan}
+            plans={comparisonPlans}
             periods={periods}
             selectedId={selectedId}
             loading={loading}
             ready={ready && !!shop.id}
             onSelect={id => { setSelectedId(id); setTransferMade(false); setReceiptSent(false); }}
             onKeepFree={() => dispatch({ type: 'SET_VIEW', payload: 'user-dashboard' })}
-            onUpgrade={(plan = 'plus') => {
+            onUpgrade={plan => {
               if (!ready || !currentPeriod || !shop.id) return;
               setSelectedPlan(plan);
-              const computedPeriod: BillingPeriod = {
-                ...currentPeriod,
-                amount: plan === 'enterprise'
-                  ? (currentPeriod.months === 12 ? PLAN_PRICING.enterprise.annual : PLAN_PRICING.enterprise.monthly)
-                  : (currentPeriod.amount ?? (currentPeriod.months === 12 ? PLAN_PRICING.plus.annual : PLAN_PRICING.plus.monthly)),
-                label: `${currentPeriod.label.replace(/ (Plus|Enterprise)/, '')} ${plan === 'enterprise' ? 'Enterprise' : 'Plus'}`,
-              };
+              const computedPeriod = pricedPeriod(plan, currentPeriod.id);
+              if (!computedPeriod || computedPeriod.amount === null) return;
               setCheckoutPeriod(computedPeriod);
               setTransferMade(false);
               setReceiptSent(false);
@@ -233,7 +282,8 @@ export function SubscriptionPage() {
                   We received your {pending.period_label.toLowerCase()} request. {proActive ? 'Your current subscription stays active until its expiry date.' : 'Your account stays on Free while we review the transfer.'}
                 </p>
                 <dl className="mt-5 grid sm:grid-cols-2 gap-4 text-sm">
-                  <div><dt className="text-muted-foreground">Amount</dt><dd className="font-semibold">{formatPaymentAmount(pending.amount, pending.currency)}</dd></div>
+                  <div><dt className="text-muted-foreground">Amount</dt><dd className="font-semibold">{formatPaymentAmount(pending.amount, pending.currency)}{pending.promo_code && pending.original_amount != null && <span className="ml-2 text-xs font-normal text-muted-foreground line-through">{formatPaymentAmount(pending.original_amount, pending.currency)}</span>}</dd></div>
+                  {pending.promo_code && <div><dt className="text-muted-foreground">Promo code</dt><dd className="font-mono">{pending.promo_code} ({Number(pending.promo_discount_percent)}% off)</dd></div>}
                   <div><dt className="text-muted-foreground">Transfer reference</dt><dd className="font-mono break-all">{pending.transfer_reference}</dd></div>
                   <div className="sm:col-span-2"><dt className="text-muted-foreground">Request ID</dt><dd className="font-mono break-all text-xs mt-1">{pending.id}</dd></div>
                 </dl>
@@ -252,7 +302,7 @@ export function SubscriptionPage() {
                   <section role="status" className={`${panel} border-emerald-500/30`}>
                     <div className="flex items-center gap-2 font-semibold text-emerald-600"><CheckCircle2 className="w-5 h-5" />Payment verified</div>
                     <p className="text-sm mt-2 text-muted-foreground">
-                      {proActive ? `Your ${isEnterprise ? 'Enterprise' : 'Plus'} subscription is active.` : user?.subscription.status === 'expired' ? 'Your subscription has expired. Choose a period below to renew.' : user?.subscription.status === 'cancelled' ? 'Your previous payment was verified, but your subscription has been cancelled. Your account is on Free.' : 'Your payment has been verified. We are waiting for your subscription to be activated.'}
+                      {proActive ? `Your ${planName(currentPlanSlug)} subscription is active.` : user?.subscription.status === 'expired' ? 'Your subscription has expired. Choose a period below to renew.' : user?.subscription.status === 'cancelled' ? 'Your previous payment was verified, but your subscription has been cancelled. Your account is on Free.' : 'Your payment has been verified. We are waiting for your subscription to be activated.'}
                     </p>
                   </section>
                 )}
@@ -273,7 +323,7 @@ export function SubscriptionPage() {
                       <div className="space-y-6">
                         <div>
                           <h3 className="text-xl font-bold">
-                            {proActive ? `Renew ${isEnterprise ? 'Enterprise' : 'Plus'}` : `Choose ${planDisplayName}`}
+                            {proActive && selectedPlan === currentPlanSlug ? `Renew ${planDisplayName}` : `Choose ${planDisplayName}`}
                           </h3>
                           <p className="text-sm text-muted-foreground mt-1">
                             Pay once for the selected period. No automatic renewals.
@@ -287,49 +337,49 @@ export function SubscriptionPage() {
 
                         {/* Plan Selector for Renewals/Upgrades */}
                         <div className="grid sm:grid-cols-2 gap-3">
-                          <button
-                            type="button"
-                            onClick={() => setSelectedPlan('plus')}
-                            className={`p-4 rounded-xl border-2 text-left transition-all ${
-                              selectedPlan === 'plus' ? 'border-primary bg-primary/5' : 'border-border hover:border-primary/40'
-                            }`}
-                          >
-                            <div className="flex items-center justify-between mb-1">
-                              <span className="font-bold text-sm">Plus Plan</span>
-                              <Crown className="w-4 h-4 text-primary" />
-                            </div>
-                            <p className="text-xs text-muted-foreground">100 items · 20 categories · Custom URL & themes</p>
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() => setSelectedPlan('enterprise')}
-                            className={`p-4 rounded-xl border-2 text-left transition-all ${
-                              selectedPlan === 'enterprise' ? 'border-purple-500 bg-purple-500/5' : 'border-border hover:border-purple-500/40'
-                            }`}
-                          >
-                            <div className="flex items-center justify-between mb-1">
-                              <span className="font-bold text-sm text-purple-400">Enterprise Plan</span>
-                              <Zap className="w-4 h-4 text-purple-400" />
-                            </div>
-                            <p className="text-xs text-muted-foreground">500 items · 50 categories · Full feature access</p>
-                          </button>
+                          {buyablePlans.map(plan => {
+                            const premium = plan.features.all_features && !plan.isPopular;
+                            const active = selectedPlan === plan.slug;
+                            const unlocked = (Object.keys(PLAN_FEATURE_LABELS) as (keyof typeof PLAN_FEATURE_LABELS)[])
+                              .filter(key => plan.features[key]).length;
+                            return (
+                              <button
+                                key={plan.slug}
+                                type="button"
+                                onClick={() => setSelectedPlan(plan.slug)}
+                                aria-pressed={active}
+                                className={`p-4 rounded-xl border-2 text-left transition-all ${
+                                  active
+                                    ? premium ? 'border-purple-500 bg-purple-500/5' : 'border-primary bg-primary/5'
+                                    : premium ? 'border-border hover:border-purple-500/40' : 'border-border hover:border-primary/40'
+                                }`}
+                              >
+                                <div className="flex items-center justify-between mb-1">
+                                  <span className={`font-bold text-sm ${premium ? 'text-purple-400' : ''}`}>{plan.name} Plan</span>
+                                  {premium ? <Zap className="w-4 h-4 text-purple-400" /> : <Crown className="w-4 h-4 text-primary" />}
+                                </div>
+                                <p className="text-xs text-muted-foreground">
+                                  {plan.maxItems.toLocaleString('en-US')} items · {plan.maxCategories.toLocaleString('en-US')} categories · {unlocked} premium {unlocked === 1 ? 'feature' : 'features'}
+                                </p>
+                              </button>
+                            );
+                          })}
                         </div>
+                        {!buyablePlans.length && <p className="text-sm text-muted-foreground">No paid plans are available right now.</p>}
 
                         <fieldset>
                           <legend className="sr-only">Subscription period</legend>
                           <div className="grid sm:grid-cols-2 gap-3">
                             {periods.map(period => {
-                              const amount = selectedPlan === 'enterprise'
-                                ? (period.months === 12 ? PLAN_PRICING.enterprise.annual : PLAN_PRICING.enterprise.monthly)
-                                : (period.amount ?? (period.months === 12 ? PLAN_PRICING.plus.annual : PLAN_PRICING.plus.monthly));
+                              const priced = pricedPeriod(selectedPlan, period.id);
+                              const amount = priced?.amount ?? null;
 
                               return (
                                 <label key={period.id} className={`relative cursor-pointer rounded-xl border-2 p-5 flex items-start gap-3 transition-colors ${selectedId === period.id ? 'border-primary bg-primary/5' : 'border-border hover:border-primary/40'}`}>
                                   <input className="mt-1 accent-primary" type="radio" name="period" value={period.id} checked={selectedId === period.id} onChange={() => { setSelectedId(period.id); setTransferMade(false); setReceiptSent(false); }} />
                                   <span>
                                     <span className="block font-semibold">{period.label} {planDisplayName}</span>
-                                    <span className="block text-xl font-bold mt-2">{formatPaymentAmount(amount, period.currency)}</span>
+                                    <span className="block text-xl font-bold mt-2">{formatPaymentAmount(amount, priced?.currency ?? period.currency)}</span>
                                     <span className="block text-xs text-muted-foreground mt-1">{period.months} {period.months === 1 ? 'month' : 'months'} of {planDisplayName}</span>
                                   </span>
                                 </label>
@@ -340,13 +390,35 @@ export function SubscriptionPage() {
 
                         {!periods.length && <p className="text-sm text-muted-foreground">No subscription periods are available yet.</p>}
 
+                        <div className="rounded-xl border border-border p-4 space-y-3">
+                          <Label htmlFor="promo-code" className="flex items-center gap-2"><TicketPercent className="w-4 h-4 text-primary" />Promo code (optional)</Label>
+                          {activePromo ? (
+                            <div className="flex flex-wrap items-center gap-3 rounded-lg bg-emerald-500/10 px-3 py-2 text-sm">
+                              <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                              <span><strong className="font-mono">{activePromo.code}</strong> applied: {Number(activePromo.discount_percent)}% off {planDisplayName}</span>
+                              <Button type="button" variant="ghost" size="sm" className="ml-auto h-7 gap-1" onClick={removePromo}><X className="w-3.5 h-3.5" />Remove</Button>
+                            </div>
+                          ) : (
+                            <form className="flex gap-2" onSubmit={event => { event.preventDefault(); void applyPromo(); }}>
+                              <Input id="promo-code" className="font-mono uppercase" placeholder="Enter code" maxLength={32} autoComplete="off" value={promoInput} disabled={promoChecking || !shop.id}
+                                onChange={event => { setPromoInput(event.target.value.toUpperCase().replace(/\s/g, '')); setPromoError(''); }} />
+                              <Button type="submit" variant="outline" disabled={!promoInput.trim() || promoChecking || !shop.id}>{promoChecking ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Apply'}</Button>
+                            </form>
+                          )}
+                          {promo && !activePromo && <p className="text-xs text-muted-foreground">{promo.code} was checked for {planName(promo.plan)}. Apply it again for {planDisplayName}.</p>}
+                          {promoError && <p role="alert" className="text-sm text-destructive">{promoError}</p>}
+                          {activePromo && selected?.amount != null && <p className="text-sm">You pay <strong>{payableText}</strong> <span className="text-muted-foreground line-through">{formatPaymentAmount(selected.amount, selected.currency)}</span></p>}
+                        </div>
+
                         <ul className="grid sm:grid-cols-2 gap-3 text-sm">
-                          {(selectedPlan === 'enterprise'
-                            ? ['Up to 500 menu items', 'Up to 50 categories', 'Advanced customization', 'Priority support 24/7']
-                            : ['Up to 100 menu items', 'Up to 20 categories', 'Custom menu URL', 'Priority support']
-                          ).map(feature => (
+                          {(selectedPlanDef ? [
+                            `Up to ${selectedPlanDef.maxItems.toLocaleString('en-US')} menu items`,
+                            `Up to ${selectedPlanDef.maxCategories.toLocaleString('en-US')} categories`,
+                            ...(Object.keys(PLAN_FEATURE_LABELS) as (keyof typeof PLAN_FEATURE_LABELS)[])
+                              .filter(key => selectedPlanDef.features[key]).map(key => PLAN_FEATURE_LABELS[key]),
+                          ] : []).map(feature => (
                             <li key={feature} className="flex items-center gap-2">
-                              <Check className={`w-4 h-4 ${selectedPlan === 'enterprise' ? 'text-purple-400' : 'text-primary'}`} />
+                              <Check className={`w-4 h-4 ${selectedTone === 'premium' ? 'text-purple-400' : 'text-primary'}`} />
                               {feature}
                             </li>
                           ))}
@@ -355,7 +427,7 @@ export function SubscriptionPage() {
                         {!ready && <p className="text-sm bg-muted rounded-xl p-4 text-muted-foreground">Subscription payments are coming soon. Prices and bank details will appear here when ready.</p>}
 
                         <Button
-                          className={`w-full sm:w-auto gap-2 ${selectedPlan === 'enterprise' ? 'bg-purple-600 hover:bg-purple-700 text-white' : ''}`}
+                          className={`w-full sm:w-auto gap-2 ${selectedTone === 'premium' ? 'bg-purple-600 hover:bg-purple-700 text-white' : ''}`}
                           disabled={!selected || !shop.id}
                           onClick={() => {
                             setCheckoutPeriod(selected || null);
@@ -378,8 +450,9 @@ export function SubscriptionPage() {
                         <div className="bg-muted/50 rounded-xl p-4 space-y-4">
                           <div className="flex justify-between gap-4 border-b border-border pb-4">
                             <span className="text-sm text-muted-foreground">{selected?.label}</span>
-                            <strong>{selected ? formatPaymentAmount(selected.amount, selected.currency) : 'Price coming soon'}</strong>
+                            <strong>{payableText}</strong>
                           </div>
+                          {activePromo && selected && <p className="-mt-2 text-xs text-muted-foreground">Promo {activePromo.code}: {Number(activePromo.discount_percent)}% off {formatPaymentAmount(selected.amount, selected.currency)}</p>}
                           {[['Bank', bank?.bank_name], ['Account name', bank?.account_name], ['Account number', bank?.account_number], ['Branch', bank?.branch]].map(([label, value]) => (
                             <div key={label} className="flex justify-between gap-4 items-center">
                               <div className="min-w-0">
@@ -439,7 +512,8 @@ export function SubscriptionPage() {
                         <div className="rounded-xl bg-muted/50 p-4 text-sm space-y-2">
                           <p><span className="text-muted-foreground">Plan: </span><strong>{planDisplayName}</strong></p>
                           <p><span className="text-muted-foreground">Period: </span>{selected?.label}</p>
-                          <p><span className="text-muted-foreground">Amount: </span>{selected && formatPaymentAmount(selected.amount, selected.currency)}</p>
+                          <p><span className="text-muted-foreground">Amount: </span>{selected && payableText}</p>
+                          {activePromo && <p><span className="text-muted-foreground">Promo code: </span><span className="font-mono">{activePromo.code}</span> ({Number(activePromo.discount_percent)}% off)</p>}
                           <p className="break-all"><span className="text-muted-foreground">Reference: </span>{form.reference}</p>
                         </div>
                         {!priceUnchanged && <p role="alert" className="text-sm text-amber-600">Pricing has changed. Go back to select a period and review the updated amount before submitting.</p>}
@@ -501,11 +575,11 @@ export function SubscriptionPage() {
 
           {!showComparison && (
             <aside className="space-y-5">
-              <section className={`${panel} ${isEnterprise ? 'bg-purple-500/10 border-purple-500/30' : 'bg-primary/5 border-primary/20'}`}>
-                <Crown className={`w-7 h-7 mb-4 ${isEnterprise ? 'text-purple-400' : 'text-primary'}`} />
+              <section className={`${panel} ${currentPremium ? 'bg-purple-500/10 border-purple-500/30' : 'bg-primary/5 border-primary/20'}`}>
+                <Crown className={`w-7 h-7 mb-4 ${currentPremium ? 'text-purple-400' : 'text-primary'}`} />
                 <p className="text-xs text-muted-foreground uppercase tracking-wide">Current plan</p>
                 <h3 className="text-2xl font-bold mt-1">
-                  {proActive ? (isEnterprise ? 'Enterprise active' : 'Plus active') : 'Free'}
+                  {proActive ? `${planName(currentPlanSlug)} active` : 'Free'}
                 </h3>
                 <p className="text-sm text-muted-foreground mt-2">
                   {proActive && user?.subscription.expiresAt

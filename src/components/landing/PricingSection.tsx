@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { useApp } from '@/store';
 import { BillingService } from '@/services/billing.service';
-import type { BillingPeriod } from '@/types/billing';
+import type { BillingPeriod, PlanPrice } from '@/types/billing';
 import { trackEvent } from '@/lib/analytics';
 import { getPublicEmailUrl, getPublicWhatsAppUrl } from '@/lib/contact';
 import {
@@ -12,6 +12,20 @@ import {
   type LandingBillingCycle,
   type LandingPricingStatus,
 } from '@/lib/landingPricing';
+
+// Plus is charged from plan_prices (admins edit prices there); billing_periods only
+// defines the periods. Show the Plus price for each period from plan_prices.
+function withPlusPrices(periods: BillingPeriod[], prices: PlanPrice[]): BillingPeriod[] {
+  return periods.map((period) => {
+    const price = prices.find((row) => row.plan_slug === 'plus' && row.period_id === period.id);
+    return price ? { ...period, amount: Number(price.amount), currency: price.currency } : period;
+  });
+}
+
+async function loadPlusPeriods(): Promise<BillingPeriod[]> {
+  const [periods, prices] = await Promise.all([BillingService.getPeriods(), BillingService.getPlanPrices()]);
+  return withPlusPrices(periods, prices);
+}
 
 export function PricingSection() {
   const { state, dispatch } = useApp();
@@ -22,7 +36,7 @@ export function PricingSection() {
   const loadPeriods = useCallback(async () => {
     setStatus('loading');
     try {
-      const data = await BillingService.getPeriods();
+      const data = await loadPlusPeriods();
       setPeriods(data);
       setStatus('ready');
     } catch {
@@ -33,7 +47,7 @@ export function PricingSection() {
 
   useEffect(() => {
     let active = true;
-    void BillingService.getPeriods()
+    void loadPlusPeriods()
       .then((data) => {
         if (!active) return;
         setPeriods(data);

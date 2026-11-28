@@ -40,6 +40,8 @@ import { AdminDataLoader } from '@/components/shared/AdminDataLoader';
 import { ShopAnalyticsDataLoader } from '@/components/shared/ShopAnalyticsDataLoader';
 import { ShopThemeApplier } from '@/components/shared/ShopThemeApplier';
 import { SubscriptionDataLoader } from '@/components/shared/SubscriptionDataLoader';
+import { PlanCatalogLoader } from '@/lib/plan-catalog';
+import { OnlinePresenceTracker } from '@/lib/online-presence';
 import { PlanVisibilityLoader } from '@/components/shared/PlanVisibilityLoader';
 import { freeSubscription } from '@/lib/subscription';
 import { isOwnerShopView, isPublicShopView, parseShopRoute } from '@/lib/shopRoutes';
@@ -209,9 +211,11 @@ function App() {
       <AppProvider>
         <BrowserRouter>
           <RouterSync />
+          <OnlinePresenceTracker />
           <PublicDataLoader />
           <AdminDataLoader />
           <ShopAnalyticsDataLoader />
+          <PlanCatalogLoader />
           <SubscriptionDataLoader />
           <PlanVisibilityLoader />
           <ShopThemeApplier />

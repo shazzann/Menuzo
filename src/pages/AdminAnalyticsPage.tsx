@@ -6,18 +6,21 @@ import { BottomNav } from '@/components/shared/BottomNav';
 import { ShopLogoAvatar } from '@/components/shared/ShopLogoAvatar';
 import type { AdminTab } from '@/types';
 import { cn } from '@/lib/utils';
-import { isProActive, isPaidActive, getPlanLimits } from '@/lib/subscription';
+import { isPaidActive, getPlanLimits, getPlanDefinition, hasPlanFeature } from '@/lib/subscription';
+import { usePlanCatalog } from '@/lib/plan-catalog';
 import { ANALYTICS_RANGE_LABELS, summarizeShopViews, viewsTrend, type AnalyticsRange } from '@/lib/shopAnalytics';
 import { MenuViewsChart, TrendBadge } from '@/components/admin/MenuViewsChart';
 
 export function AdminAnalyticsPage() {
   const { state, dispatch } = useApp();
   const { user, foodItems, categories, shop } = state;
-  const proActive = typeof isPaidActive === 'function' ? isPaidActive(user?.subscription) : isProActive(user?.subscription);
-  const activePlanTier = user?.subscription?.plan ?? (proActive ? 'plus' : 'free');
-  const isEnterprise = proActive && activePlanTier === 'enterprise';
-  const planDisplayName = isEnterprise ? 'Enterprise' : proActive ? 'Plus' : 'Free';
-  const planLimits = typeof getPlanLimits === 'function' ? getPlanLimits(user?.subscription) : { items: 10, categories: 2 };
+  usePlanCatalog();
+  const proActive = isPaidActive(user?.subscription);
+  const currentPlan = proActive ? getPlanDefinition(user?.subscription?.plan) : undefined;
+  // Full-access plans that are not the highlighted one get the purple treatment.
+  const isEnterprise = !!currentPlan?.features.all_features && !currentPlan.isPopular;
+  const planDisplayName = currentPlan?.name ?? 'Free';
+  const planLimits = getPlanLimits(user?.subscription);
   const currentCategories = (categories || []).filter((c) => c.id !== 'all');
   const [timeRange, setTimeRange] = useState<AnalyticsRange>('week');
 
@@ -128,7 +131,7 @@ export function AdminAnalyticsPage() {
           </div>
         </div>
 
-        {!proActive && (
+        {!hasPlanFeature(user?.subscription, 'advanced_analytics') && (
           <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-start gap-3">
               <Crown className="w-5 h-5 text-amber-500 shrink-0 mt-0.5" />
