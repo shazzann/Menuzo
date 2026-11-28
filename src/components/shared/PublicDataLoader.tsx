@@ -46,5 +46,30 @@ export function PublicDataLoader() {
     });
     return () => { cancelled = true; };
   }, [slug, foodId, version, dispatch]);
+
+  // Visitors only receive customer-visible items from the database, but a signed-in owner
+  // (or company admin) can read every item, including those over the plan limit. Drop
+  // those too, so the public link always shows what customers see. Sign-in can finish
+  // before or after the menu loads, so this runs whenever both are ready.
+  const viewerId = state.user?.id;
+  const shopId = state.shop.id;
+  const publicReady = !!slug && state.shopDataContext === `public:${slug}` && state.shopDataStatus === 'ready';
+  useEffect(() => {
+    if (!publicReady || !viewerId || !shopId) return;
+    let cancelled = false;
+    MenuService.getPlanHiddenItemIds(shopId)
+      .then(ids => {
+        if (cancelled || !ids.length) return;
+        const hidden = new Set(ids);
+        const items = latestState.current.foodItems;
+        if (items.some(item => hidden.has(item.id))) {
+          dispatch({ type: 'SET_FOOD_ITEMS', payload: items.filter(item => !hidden.has(item.id)) });
+        }
+      })
+      .catch(() => {
+        // Not this shop's owner or an admin: the menu is already the customer view.
+      });
+    return () => { cancelled = true; };
+  }, [publicReady, viewerId, shopId, dispatch]);
   return null;
 }

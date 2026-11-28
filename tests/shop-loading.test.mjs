@@ -48,7 +48,8 @@ function app(path,options={}) {
         getRestaurantByUserId:async id=>{ownerQueries.push(id);return options.ownerShop ? options.ownerShop(id) : row('owned-shop','my-cafe');},
         getShopDailyStats:async()=>{if(options.statsError)throw Error('stats offline');return[];},
       },
-      MenuService:{getMenuByShopId:async id=>options.food ? options.food(id) : [{id:'food-'+id,name:'Meal',final_price:100,original_price:100,is_available:true}]},
+      MenuService:{getMenuByShopId:async id=>options.food ? options.food(id) : [{id:'food-'+id,name:'Meal',final_price:100,original_price:100,is_available:true}],
+        getPlanHiddenItemIds:async id=>{if(!options.planHidden)throw Error('Not allowed');return options.planHidden(id);}},
     },
   };
   const mounted=['RouterSync','PublicDataLoader','AdminDataLoader'].map(name=>{const h=hooks();const module=load(`src/components/shared/${name}.tsx`,{...deps,react:h.api});return{h,fn:module[name]};});
@@ -142,6 +143,21 @@ test('a signed-in owner can visit another shop without owner data overwriting th
   assert.equal(page.state.shop.username,'cafe14');assert.equal(page.state.shopDataContext,'public:cafe14');
   assert.equal(page.path,'/cafe14');assert.equal(page.ownerQueries.length,0);assert.equal(page.state.shopNotFound,false);
   page.go('/my-cafe');await page.pump();assert.equal(page.state.shop.username,'my-cafe');assert.equal(page.path,'/my-cafe');page.dispose();
+});
+test('a signed-in owner sees only customer-visible items on their public link, whichever loads first',async()=>{
+  const food=id=>['kept','over-limit'].map(name=>({id:`${id}-${name}`,name,final_price:100,original_price:100,is_available:true,category:'Mains'}));
+  const planHidden=id=>[`${id}-over-limit`];
+  for (const signInFirst of [true,false]) {
+    const page=app('/cafe14',{food,planHidden});
+    if (signInFirst) page.dispatch({type:'LOGIN',payload:user});
+    await page.pump();
+    if (!signInFirst) { assert.equal(page.state.foodItems.length,2); page.dispatch({type:'LOGIN',payload:user}); await page.pump(); }
+    assert.deepEqual(page.state.foodItems.map(item=>item.name),['kept']);page.dispose();
+  }
+});
+test('visitors keep the menu the database returned',async()=>{
+  const page=app('/cafe14',{food:id=>[{id:`${id}-a`,name:'A',final_price:1,original_price:1,is_available:true}],planHidden:()=>['ignored']});await page.pump();
+  assert.equal(page.state.foodItems.length,1);page.dispose();
 });
 test('session hydration preserves a public load already in flight',async()=>{
   const response=deferred();const page=app('/cafe14',{publicShop:()=>response.promise});await page.pump();
