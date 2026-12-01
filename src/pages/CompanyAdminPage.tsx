@@ -6,7 +6,7 @@ import {
   Palette, BarChart3, Headphones, MessageSquare, Settings, Activity, Server,
   ChevronDown, ChevronRight, Bell, Search, Moon, Sun, Menu, X, LogOut,
   User, Zap, Globe, BookOpen, HelpCircle, Mail, Ticket, TrendingUp,
-  PieChart, Users, Clock,
+  PieChart, Users, Clock, QrCode,
 } from 'lucide-react';
 import { useTheme } from '@/components/shared/ThemeProvider';
 import { CompanyBilling } from '@/components/company-admin/CompanyBilling';
@@ -25,11 +25,13 @@ import { CompanyThemeLibrary } from '@/components/company-admin/CompanyThemeLibr
 import { CompanySettings } from '@/components/company-admin/CompanySettings';
 import { CompanyAuditLogs } from '@/components/company-admin/CompanyAuditLogs';
 import { CompanySystemHealth } from '@/components/company-admin/CompanySystemHealth';
+import { CompanyQrGenerator } from '@/components/company-admin/qr-generator';
+import { clearQrShopCache } from '@/services/qr-generator.service';
 
 interface NavGroup {
   label: string;
   icon: React.ReactNode;
-  items: { label: string; section: CompanyAdminSection; icon: React.ReactNode }[];
+  items: { label: string; section: CompanyAdminSection; icon: React.ReactNode; badge?: string }[];
 }
 
 const navGroups: NavGroup[] = [
@@ -66,9 +68,10 @@ const navGroups: NavGroup[] = [
     ],
   },
   {
-    label: 'Marketing',
+    label: 'Marketing & Tools',
     icon: <Megaphone className="w-4 h-4" />,
     items: [
+      { label: 'QR Generator', section: 'qr-generator', icon: <QrCode className="w-4 h-4" />, badge: 'New' },
       { label: 'Campaigns', section: 'campaigns', icon: <Zap className="w-4 h-4" /> },
       { label: 'Notifications', section: 'notifications', icon: <Bell className="w-4 h-4" /> },
     ],
@@ -151,6 +154,7 @@ export function CompanyAdminPage() {
     void verifyAdmin();
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event) => {
       if (event === 'SIGNED_OUT' && !cancelled) {
+        clearQrShopCache();
         setAccess('denied');
         dispatch({ type: 'SET_VIEW', payload: 'company-admin-login' });
       }
@@ -160,7 +164,7 @@ export function CompanyAdminPage() {
 
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
-  const [expandedGroups, setExpandedGroups] = useState<string[]>(['Billing', 'Business']);
+  const [expandedGroups, setExpandedGroups] = useState<string[]>(['Billing', 'Business', 'Marketing & Tools']);
   const [searchOpen, setSearchOpen] = useState(false);
 
   const currentSection = state.companyAdminSection;
@@ -177,6 +181,7 @@ export function CompanyAdminPage() {
   };
 
   const handleLogout = async () => {
+    clearQrShopCache();
     const { supabase } = await import('@/lib/supabase');
     await supabase.auth.signOut();
     dispatch({ type: 'LOGOUT' });
@@ -228,6 +233,8 @@ export function CompanyAdminPage() {
       case 'theme-library':
       case 'theme-marketplace':
         return <CompanyThemeLibrary />;
+      case 'qr-generator':
+        return <CompanyQrGenerator />;
       case 'settings-general':
       case 'settings-security':
       case 'settings-billing':
@@ -307,7 +314,12 @@ export function CompanyAdminPage() {
                     }`}
                   >
                     {item.icon}
-                    <span>{item.label}</span>
+                    <span className="flex-1 text-left">{item.label}</span>
+                    {item.badge && (
+                      <span className="text-xs font-mono text-muted-foreground">
+                        {item.badge}
+                      </span>
+                    )}
                   </button>
                 ))}
               </div>

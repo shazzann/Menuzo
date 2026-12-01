@@ -2,6 +2,7 @@ import type { BankTransferSettings, BillingPeriod, PaymentRequest, PlanPrice, Sh
 import type { AdminPaymentRequest, AdminShopSubscription, BillingPage, ShopBillingDetails } from './company-billing';
 import type { AdminPromoCode, PromoCode, PromoCodeUsage, PromoPlan, PromoPreview } from './promo-codes';
 import type { AdminPlan, AdminPlanInput } from './plans';
+import type { QrGenerationHistoryRecord, QrShopRecord } from './qr-generator';
 
 export type Json =
   | string
@@ -376,6 +377,40 @@ export interface Database {
           }
         ]
       }
+      qr_generation_history: {
+        Row: {
+          id: string
+          shop_id: string
+          paper_size: 'A3' | 'A4' | 'A5' | 'A6'
+          grid_layout: string
+          design_theme: 'shop_theme' | 'classic'
+          orientation: 'portrait' | 'landscape'
+          cutting_guides: boolean
+          menuzo_footer: boolean
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          shop_id: string
+          paper_size: 'A3' | 'A4' | 'A5' | 'A6'
+          grid_layout: string
+          design_theme: 'shop_theme' | 'classic'
+          orientation: 'portrait' | 'landscape'
+          cutting_guides?: boolean
+          menuzo_footer?: boolean
+          created_at?: string
+        }
+        Update: never
+        Relationships: [
+          {
+            foreignKeyName: "qr_generation_history_shop_id_fkey"
+            columns: ["shop_id"]
+            isOneToOne: false
+            referencedRelation: "shops"
+            referencedColumns: ["id"]
+          }
+        ]
+      }
     }
     Views: Record<string, never>
     Functions: {
@@ -402,6 +437,39 @@ export interface Database {
           p_expected_discounted_amount: number
         }
         Returns: PaymentRequest
+      }
+      admin_search_shops_for_qr: {
+        Args: { p_query?: string; p_limit?: number; p_offset?: number }
+        Returns: { rows: QrShopRecord[]; total: number }
+      }
+      admin_get_shop_for_qr: {
+        Args: { p_shop_id: string }
+        Returns: QrShopRecord | null
+      }
+      admin_list_qr_generation_history: {
+        Args: {
+          p_query?: string
+          p_date_from?: string | null
+          p_date_to?: string | null
+          p_paper_size?: string | null
+          p_design_theme?: string | null
+          p_sort?: string
+          p_limit?: number
+          p_offset?: number
+        }
+        Returns: { rows: QrGenerationHistoryRecord[]; total: number }
+      }
+      admin_create_qr_generation_record: {
+        Args: {
+          p_shop_id: string
+          p_paper_size: string
+          p_grid_layout: string
+          p_design_theme: string
+          p_orientation: string
+          p_cutting_guides: boolean
+          p_menuzo_footer: boolean
+        }
+        Returns: Database['public']['Tables']['qr_generation_history']['Row']
       }
       admin_get_shop_billing: {
         Args: { p_shop_id: string; p_status: string; p_offset: number }
