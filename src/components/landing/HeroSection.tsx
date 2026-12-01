@@ -1,307 +1,177 @@
-import { useMemo, useRef, useState } from 'react';
-import { ArrowDownRight, ArrowRight, Check, ExternalLink, RotateCcw } from 'lucide-react';
+import { useState } from 'react';
+import { ArrowRight, ChevronRight, QrCode, BarChart3, CheckCircle2, Play } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Switch } from '@/components/ui/switch';
-import { CategoryTabs } from '@/components/shared/CategoryTabs';
-import { FoodCard } from '@/components/shared/FoodCard';
 import { useApp } from '@/store';
+import { motion } from 'framer-motion';
 import { trackEvent } from '@/lib/analytics';
-import type { Category, FoodItem } from '@/types';
-
-const LIVE_MENU_URL = 'https://menuzo.lk/spicegardenkitchen';
-const INITIAL_DISH_PRICE = 1350;
-
-const demoCategories: Category[] = [
-  { id: 'all', name: 'All' },
-  { id: 'kottu', name: 'Kottu' },
-  { id: 'special', name: 'Our Special' },
-];
 
 export function HeroSection() {
-  const { state, dispatch } = useApp();
+  const { dispatch } = useApp();
+  const [loadIframe, setLoadIframe] = useState(false);
 
-  const [dishPrice, setDishPrice] = useState(INITIAL_DISH_PRICE);
-  const [dishAvailable, setDishAvailable] = useState(true);
-  const [selectedCategory, setSelectedCategory] = useState('all');
-  const firstInteractionSent = useRef(false);
-
-  const recordFirstDemoInteraction = () => {
-    if (firstInteractionSent.current) return;
-    firstInteractionSent.current = true;
-    trackEvent('demo_first_interaction', { source: 'hero_live_demo' });
-  };
-
-  const handlePrimaryCTA = () => {
+  const handleCTAClick = () => {
     trackEvent('hero_cta_clicked', { source: 'hero' });
-    if (state.user) {
-      dispatch({ type: 'SET_VIEW', payload: 'user-dashboard' });
-      return;
-    }
-    trackEvent('signup_started', { source: 'hero' });
     dispatch({ type: 'SET_VIEW', payload: 'signup' });
   };
 
-  const handlePriceChange = (raw: string) => {
-    recordFirstDemoInteraction();
-    const digitsOnly = raw.replace(/[^\d]/g, '').slice(0, 6);
-    setDishPrice(digitsOnly ? Number(digitsOnly) : 0);
+  const handleDemoClick = () => {
+    trackEvent('demo_first_interaction', { source: 'hero_secondary_button' });
+    setLoadIframe(true);
+    document.getElementById('product-demo')?.scrollIntoView({ behavior: 'smooth' });
   };
 
-  const handleAvailabilityToggle = (checked: boolean) => {
-    recordFirstDemoInteraction();
-    setDishAvailable(checked);
+  const handlePhoneDemoClick = () => {
+    trackEvent('demo_opened', { source: 'hero_phone_mockup' });
+    setLoadIframe(true);
   };
 
-  const handleReset = () => {
-    recordFirstDemoInteraction();
-    setDishPrice(INITIAL_DISH_PRICE);
-    setDishAvailable(true);
-    setSelectedCategory('all');
+  const containerVariants = {
+    hidden: { opacity: 0 },
+    show: {
+      opacity: 1,
+      transition: {
+        staggerChildren: 0.1
+      }
+    }
   };
 
-  const demoItems: FoodItem[] = useMemo(
-    () => [
-      {
-        id: 'demo-chicken-kottu',
-        name: 'Chicken Kottu',
-        description: "Sri Lanka's favorite street food, made fresh to order.",
-        image: '/Landing/food-chicken-kottu.webp',
-        originalPrice: dishPrice || 0,
-        finalPrice: dishPrice || 0,
-        discount: 0,
-        category: 'kottu',
-        tagline: 'Spice Garden Kitchen',
-        isAvailable: dishAvailable,
-        isSpecialOffer: false,
-      },
-      {
-        id: 'demo-cheese-kottu',
-        name: 'Cheese Chicken Kottu',
-        description: 'Extra cheesy delight with house-roasted spices.',
-        image: '/Landing/food-cheese-kottu.webp',
-        originalPrice: 1850,
-        finalPrice: 1650,
-        discount: 11,
-        category: 'special',
-        tagline: 'Chef recommendation',
-        isAvailable: true,
-        isSpecialOffer: true,
-      },
-    ],
-    [dishPrice, dishAvailable]
-  );
-
-  const visibleDemoItems = useMemo(() => {
-    if (selectedCategory === 'all') return demoItems;
-    return demoItems.filter((item) => item.category === selectedCategory);
-  }, [demoItems, selectedCategory]);
-
-  const formattedOwnerPrice = `LKR ${(dishPrice || 0).toLocaleString('en-US')}`;
+  const itemVariants = {
+    hidden: { opacity: 0, y: 20 },
+    show: { opacity: 1, y: 0, transition: { type: "spring" as any, stiffness: 100, damping: 20 } }
+  };
 
   return (
-    <section id="home" className="pt-8 pb-14 sm:pt-12 sm:pb-20 border-b border-border bg-background">
-      <div className="landing-container grid grid-cols-1 lg:grid-cols-[0.95fr_1.05fr] gap-10 lg:gap-12 items-center">
-        {/* Left: Core Product Message & Primary Owner Conversion */}
-        <div className="max-w-xl landing-hero-enter">
-          <p className="text-sm font-medium text-muted-foreground mb-3">
-            A smarter menu for every table
-          </p>
+    <section className="relative pt-32 pb-32 px-4 overflow-hidden">
+      {/* Background Layers */}
+      <div className="absolute inset-0 z-0">
+        <div className="absolute inset-0 bg-gradient-to-b from-primary/10 via-background to-background" />
+        <div className="absolute inset-0 bg-[linear-gradient(to_right,#80808012_1px,transparent_1px),linear-gradient(to_bottom,#80808012_1px,transparent_1px)] bg-[size:40px_40px] [mask-image:radial-gradient(ellipse_80%_50%_at_50%_0%,#000_70%,transparent_100%)]" />
+        <div className="absolute top-0 left-1/4 w-[500px] h-[500px] bg-primary/20 rounded-full blur-[128px] -z-10 animate-pulse-glow" />
+        <div className="absolute top-1/4 right-1/4 w-[600px] h-[600px] bg-orange-500/10 rounded-full blur-[128px] -z-10" />
+      </div>
 
-          <h1 className="text-4xl sm:text-5xl font-semibold leading-[1.08] tracking-tight text-foreground mb-5">
-            Your restaurant menu, made smarter.
-          </h1>
-
-          <p className="text-base sm:text-lg leading-relaxed text-muted-foreground mb-7">
-            Create a digital menu, share it through a QR code and update your dishes, prices and availability whenever you need.
-          </p>
-
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 mb-6">
-            <Button
-              size="lg"
-              onClick={handlePrimaryCTA}
-              className="h-12 px-6 rounded-xl bg-primary text-[#12261F] hover:bg-primary/90 font-medium text-base w-full sm:w-auto transition-[color,background-color,transform] active:scale-[0.98]"
-            >
-              Build my free menu
-              <ArrowRight className="w-4 h-4" strokeWidth={1.5} aria-hidden="true" />
-            </Button>
-
-            <Button
-              variant="outline"
-              size="lg"
-              asChild
-              className="h-12 px-5 rounded-xl font-medium text-base w-full sm:w-auto transition-[color,background-color,transform] active:scale-[0.98]"
-            >
-              <a
-                href={LIVE_MENU_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={() =>
-                  trackEvent('demo_first_interaction', { source: 'hero_secondary_live_menu' })
-                }
+      <div className="max-w-7xl mx-auto text-center relative z-10">
+        <motion.div variants={containerVariants} initial="hidden" animate="show" className="max-w-3xl mx-auto flex flex-col items-center">
+          <motion.h1 variants={itemVariants} className="text-5xl sm:text-7xl md:text-8xl font-bold leading-[1.1] mb-8 tracking-tighter">
+            Your menu.<br />
+            <span className="text-transparent bg-clip-text bg-gradient-to-br from-primary via-orange-400 to-red-500">Live in minutes.</span>
+          </motion.h1>
+          <motion.p variants={itemVariants} className="text-xl sm:text-2xl text-muted-foreground max-w-2xl mx-auto mb-10 leading-relaxed font-medium">
+            Menuzo gives Sri Lankan cafés and restaurants a QR menu you can change any time, so prices and sold-out dishes are always right.
+          </motion.p>
+          <motion.div variants={itemVariants} className="flex flex-col w-full sm:w-auto items-center">
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-4 w-full sm:w-auto mb-6">
+              <Button
+                size="lg"
+                onClick={handleCTAClick}
+                className="bg-primary text-[#12261F] hover:bg-primary/90 w-full sm:w-auto h-14 px-8 rounded-full text-lg font-semibold shadow-[0_8px_30px_rgb(255,100,50,0.3)] hover:shadow-[0_8px_40px_rgb(255,100,50,0.4)] hover:-translate-y-1 transition-all duration-300"
               >
-                Explore live menu
-                <ExternalLink className="w-4 h-4 text-muted-foreground" strokeWidth={1.5} aria-hidden="true" />
-              </a>
-            </Button>
-          </div>
-
-          <ul className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs sm:text-sm text-muted-foreground">
-            {['Free plan available', 'No customer app required', 'Update anytime'].map((item) => (
-              <li key={item} className="inline-flex items-center gap-1.5">
-                <Check className="w-4 h-4 text-[#18753F] dark:text-emerald-400 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-                <span>{item}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-
-        {/* Right: Synced Owner Control + Realistic Smartphone Menu Preview */}
-        <div className="landing-demo-preview landing-hero-enter-delayed space-y-3">
-          <h2 className="sr-only">Live Spice Garden Kitchen interactive menu demonstration</h2>
-
-          {/* Supporting Visual: Owner Management Bar */}
-          <div className="rounded-2xl border border-border bg-muted/40 p-3.5 sm:p-4 space-y-2.5">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-xs">
-                <span className="font-medium text-foreground">Owner control: Chicken Kottu</span>
-                <span className="text-muted-foreground tabular-nums">{formattedOwnerPrice}</span>
-              </div>
-              <button
-                type="button"
-                onClick={handleReset}
-                className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-0 px-2 -my-2 sm:my-0 rounded-md"
+                Create Your Free Menu
+                <ArrowRight className="w-5 h-5 ml-2" />
+              </Button>
+              <Button
+                variant="outline"
+                size="lg"
+                onClick={handleDemoClick}
+                className="w-full sm:w-auto h-14 px-8 rounded-full text-lg font-semibold border-border/80 bg-background/50 backdrop-blur-md hover:bg-muted/80 transition-all duration-300"
               >
-                <RotateCcw className="w-3.5 h-3.5" strokeWidth={1.5} aria-hidden="true" />
-                Reset
-              </button>
+                View Demo
+                <ChevronRight className="w-5 h-5 ml-2 text-muted-foreground" />
+              </Button>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-2.5 items-center">
-              <div className="flex items-center gap-2">
-                <label
-                  htmlFor="hero-demo-price"
-                  className="text-xs font-medium text-muted-foreground shrink-0"
-                >
-                  Price (LKR)
-                </label>
-                <Input
-                  id="hero-demo-price"
-                  type="text"
-                  inputMode="numeric"
-                  value={dishPrice === 0 ? '' : String(dishPrice)}
-                  onChange={(e) => handlePriceChange(e.target.value)}
-                  placeholder="1350"
-                  className="h-11 sm:h-9 rounded-lg bg-background font-medium tabular-nums"
-                />
-              </div>
-
-              <div className="flex items-center justify-between sm:justify-end gap-3 px-3 h-11 sm:h-9 rounded-lg bg-background border border-border">
-                <label
-                  htmlFor="hero-demo-available"
-                  className="inline-flex items-center gap-1.5 text-xs font-medium cursor-pointer"
-                >
-                  <span
-                    className={`w-2 h-2 rounded-full ${
-                      dishAvailable
-                        ? 'bg-[#18753F] dark:bg-emerald-400'
-                        : 'bg-[#C8372D] dark:bg-red-400'
-                    }`}
-                    aria-hidden="true"
-                  />
-                  <span
-                    className={
-                      dishAvailable
-                        ? 'text-[#18753F] dark:text-emerald-400'
-                        : 'text-[#C8372D] dark:text-red-400'
-                    }
-                  >
-                    {dishAvailable ? 'Available' : 'Sold out'}
-                  </span>
-                </label>
-                <Switch
-                  id="hero-demo-available"
-                  checked={dishAvailable}
-                  onCheckedChange={handleAvailabilityToggle}
-                  aria-label="Toggle Chicken Kottu availability"
-                />
-              </div>
+            {/* Trust Elements */}
+            <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs font-semibold text-muted-foreground uppercase tracking-widest">
+              <span className="flex items-center gap-1.5"><CheckCircle2 className="w-4 h-4 text-green-500" /> Free plan · No card · No app for guests</span>
             </div>
-          </div>
+          </motion.div>
+        </motion.div>
 
-          {/* Subtle Visual Connection Indicator */}
-          <div className="flex items-center justify-center gap-1.5 py-1.5 text-xs text-muted-foreground">
-            <ArrowDownRight className="w-3.5 h-3.5 text-primary" strokeWidth={1.75} aria-hidden="true" />
-            <span>Updates reflect immediately on the guest phone menu</span>
-          </div>
-
-          {/* Main Visual: Smartphone Frame Displaying Spice Garden Kitchen */}
-          <div
-            className="landing-phone-frame overflow-hidden max-w-[460px] mx-auto lg:max-w-none"
-            aria-label="Smartphone view of Spice Garden Kitchen live Menuzo menu"
+        {/* Hero Mockup */}
+        <motion.div
+          id="product-demo"
+          initial={{ opacity: 0, y: 100 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 1, delay: 0.4, type: "spring" as any, stiffness: 50 }}
+          className="mt-24 relative max-w-5xl mx-auto flex justify-center"
+        >
+          {/* Left Floating Card - QR */}
+          <motion.div
+            animate={{ y: [0, -15, 0] }}
+            transition={{ duration: 5, repeat: Infinity, ease: "easeInOut" }}
+            className="absolute left-[10%] top-[20%] hidden xl:flex flex-col gap-3 p-5 rounded-3xl bg-card/80 border border-white/10 shadow-2xl backdrop-blur-xl z-20 w-64"
           >
-            <div className="px-4 sm:px-5 py-2.5 border-b border-border bg-muted/30 flex items-center justify-between gap-2 text-xs text-muted-foreground">
-              <span className="truncate font-medium">menuzo.lk/spicegardenkitchen</span>
-              <span className="inline-flex items-center gap-1.5 text-[#18753F] dark:text-emerald-400 font-medium shrink-0">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#18753F] dark:bg-emerald-400" aria-hidden="true" />
-                Live menu
-              </span>
+            <div className="flex items-center gap-3 mb-2">
+              <div className="w-10 h-10 rounded-xl bg-primary/20 flex items-center justify-center"><QrCode className="w-5 h-5 text-primary" /></div>
+              <div className="font-semibold text-sm">QR Code Ready</div>
             </div>
-
-            <div className="p-4 sm:px-5 sm:py-4 border-b border-border flex flex-wrap items-center justify-between gap-3 bg-card">
-              <div className="flex items-center gap-3 min-w-0">
-                <img
-                  src="/Landing/spice-garden-kitchen-logo.webp"
-                  alt="Spice Garden Kitchen logo"
-                  width={44}
-                  height={44}
-                  className="w-11 h-11 rounded-lg border border-border bg-white object-contain p-0.5 shrink-0"
-                />
-                <div className="min-w-0">
-                  <h3 className="text-sm font-medium text-foreground truncate">
-                    Spice Garden Kitchen
-                  </h3>
-                  <p className="text-xs text-muted-foreground">
-                    Scan QR or open in browser
-                  </p>
-                </div>
-              </div>
-
-              <a
-                href={LIVE_MENU_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={() =>
-                  trackEvent('demo_first_interaction', { source: 'hero_live_menu_link' })
-                }
-                className="inline-flex items-center gap-1.5 px-3 min-h-[44px] sm:min-h-0 sm:py-1.5 rounded-lg border border-border bg-background hover:bg-muted/60 text-xs font-medium text-foreground transition-colors shrink-0"
-              >
-                Open live menu
-                <ExternalLink className="w-3.5 h-3.5 text-muted-foreground" strokeWidth={1.5} aria-hidden="true" />
-              </a>
+            <div className="aspect-square w-full bg-white rounded-xl p-3 flex items-center justify-center overflow-hidden">
+              <img src="/Landing/spice-garden-kitchen-qr.png" alt="Spice Garden Kitchen QR" className="w-full h-full object-contain" />
             </div>
+            <Button size="sm" variant="secondary" className="w-full rounded-lg pointer-events-none">Download</Button>
+          </motion.div>
 
-            <div className="bg-background">
-              <CategoryTabs
-                categories={demoCategories}
-                selectedCategory={selectedCategory}
-                onSelectCategory={(cat) => {
-                  recordFirstDemoInteraction();
-                  setSelectedCategory(cat);
-                }}
-                className="static py-3.5 px-4 sm:px-5 border-b border-border"
-              />
-              <div className="p-4 sm:p-5 space-y-3.5" aria-live="polite">
-                {visibleDemoItems.map((item) => (
-                  <FoodCard key={item.id} item={item} variant="list" />
-                ))}
+          {/* Right Floating Card - Analytics */}
+          <motion.div
+            animate={{ y: [0, 15, 0] }}
+            transition={{ duration: 6, repeat: Infinity, ease: "easeInOut", delay: 1 }}
+            className="absolute right-[5%] top-[40%] hidden xl:flex flex-col gap-3 p-5 rounded-3xl bg-card/80 border border-white/10 shadow-2xl backdrop-blur-xl z-20 w-64"
+          >
+            <div className="flex items-center justify-between mb-2">
+              <div className="flex items-center gap-2">
+                <div className="w-8 h-8 rounded-lg bg-green-500/20 flex items-center justify-center"><BarChart3 className="w-4 h-4 text-green-500" /></div>
+                <span className="font-semibold text-sm">Live Views</span>
               </div>
-              <p className="px-4 py-2 border-t border-border bg-muted/20 text-xs text-muted-foreground text-center">
-                Interactive preview: edit Chicken Kottu above to test live guest sync
-              </p>
+              <span className="text-green-500 text-xs font-bold bg-green-500/10 px-2 py-1 rounded-full">+24%</span>
+            </div>
+            <div className="text-4xl font-bold font-mono">1,284</div>
+            <div className="h-12 flex items-end gap-1 mt-2">
+              {[40, 70, 45, 90, 65, 100, 80].map((h, i) => (
+                <div key={i} className="flex-1 bg-primary/50 rounded-t-sm" style={{ height: `${h}%` }} />
+              ))}
+            </div>
+          </motion.div>
+
+          {/* Central Phone Mockup */}
+          <div className="relative z-10 w-[320px] md:w-[360px] h-[680px] md:h-[760px] bg-black rounded-[3rem] p-3 shadow-2xl shadow-primary/20 border-4 border-muted flex shrink-0 group">
+            {/* Notch */}
+            <div className="absolute top-0 left-1/2 -translate-x-1/2 w-32 h-7 bg-black rounded-b-3xl z-30" />
+
+            {/* Screen */}
+            <div className="w-full h-full bg-background rounded-[2.25rem] overflow-hidden relative flex flex-col">
+              <div className="flex-1 w-full h-full relative z-10 pt-6 bg-black overflow-hidden rounded-[2rem]">
+                {loadIframe ? (
+                  <iframe
+                    src={import.meta.env.VITE_MENU_DEMO_URL || "/spicegardenkitchen"}
+                    className="border-none origin-top-left"
+                    style={{
+                      width: '125%',
+                      height: 'calc(125% + 30px)',
+                      transform: 'scale(0.8)',
+                      marginTop: '-24px'
+                    }}
+                    title="Menuzo Demo Menu"
+                    loading="lazy"
+                  />
+                ) : (
+                  <div className="relative w-full h-full group cursor-pointer bg-black" onClick={handlePhoneDemoClick}>
+                    <img
+                      src="/Landing/liveDemoSchreenShot.jpeg"
+                      alt="Menu Demo Placeholder"
+                      className="w-full h-full object-cover opacity-50 group-hover:opacity-30 transition-opacity"
+                    />
+                    <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/40 backdrop-blur-[2px]">
+                      <div className="w-20 h-20 bg-primary rounded-full flex items-center justify-center shadow-2xl shadow-primary/50 text-white pl-1 mb-4 group-hover:scale-110 transition-transform">
+                        <Play className="w-10 h-10" />
+                      </div>
+                      <span className="text-white font-bold text-xl drop-shadow-md">Try Live Demo</span>
+                    </div>
+                  </div>
+                )}
+              </div>
             </div>
           </div>
-        </div>
+        </motion.div>
       </div>
     </section>
   );

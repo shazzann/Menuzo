@@ -1,32 +1,37 @@
-import '@/components/landing/landing.css';
 import { Navbar } from '@/components/landing/Navbar';
 import { HeroSection } from '@/components/landing/HeroSection';
-import { ProofSection } from '@/components/landing/ProofSection';
 import { ProblemSolutionSection } from '@/components/landing/ProblemSolutionSection';
-import { HowItWorksSection } from '@/components/landing/HowItWorksSection';
-import { ProductShowcaseSection } from '@/components/landing/ProductShowcaseSection';
+
+import { QRShowcaseSection } from '@/components/landing/QRShowcaseSection';
+import { AnalyticsSection } from '@/components/landing/AnalyticsSection';
 import { FeaturesSection } from '@/components/landing/FeaturesSection';
-import { AudienceSection } from '@/components/landing/AudienceSection';
+import { UseCasesSection } from '@/components/landing/UseCasesSection';
+import { HowItWorksSection } from '@/components/landing/HowItWorksSection';
 import { PricingSection } from '@/components/landing/PricingSection';
 import { FAQSection } from '@/components/landing/FAQSection';
+import { FinalCTASection } from '@/components/landing/FinalCTASection';
 import { Footer } from '@/components/landing/Footer';
+
 
 export function LandingPage() {
   return (
-    <div className="landing min-h-screen bg-background text-foreground flex flex-col selection:bg-primary/20 selection:text-primary">
+    <div className="min-h-screen bg-background text-foreground selection:bg-primary/30 selection:text-primary">
       <Navbar />
-      <main id="main-content" className="flex-1">
+      <main className="relative">
         <HeroSection />
-        <ProofSection />
         <ProblemSolutionSection />
-        <HowItWorksSection />
-        <ProductShowcaseSection />
         <FeaturesSection />
-        <AudienceSection />
+        <UseCasesSection />
+        <HowItWorksSection />
+        <QRShowcaseSection />
+
+        <AnalyticsSection />
         <PricingSection />
         <FAQSection />
+        <FinalCTASection />
       </main>
       <Footer />
+
     </div>
   );
 }
