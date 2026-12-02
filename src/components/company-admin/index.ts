@@ -8,3 +8,4 @@ export { CompanySupport } from './CompanySupport';
 export { CompanySettings } from './CompanySettings';
 export { CompanyAuditLogs } from './CompanyAuditLogs';
 export { CompanySystemHealth } from './CompanySystemHealth';
+export { CompanyQrGenerator } from './qr-generator';

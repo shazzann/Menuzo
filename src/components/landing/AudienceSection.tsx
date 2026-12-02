@@ -1,9 +1,11 @@
 import { useMemo, useState } from 'react';
-import { MapPin, Search } from 'lucide-react';
-import { createThemeTokens, type CuratedTheme } from '@/components/admin/theme/curatedThemes';
-import { useCuratedThemes } from '@/components/admin/theme/useCuratedThemes';
+import { ArrowRight, MapPin } from 'lucide-react';
+import { CURATED_THEMES, createThemeTokens, type CuratedTheme } from '@/components/admin/theme/curatedThemes';
 import { CategoryTabs } from '@/components/shared/CategoryTabs';
 import { FoodCard } from '@/components/shared/FoodCard';
+import { Button } from '@/components/ui/button';
+import { useApp } from '@/store';
+import { trackEvent } from '@/lib/analytics';
 import { getShopThemeStyles, isBrandTheme, isDarkColor } from '@/lib/themeUtils';
 import type { Category, FoodItem, ThemeConfig } from '@/types';
 
@@ -194,9 +196,19 @@ function resolveVenueTheme(databaseThemes: CuratedTheme[], venue: VenuePreset): 
 }
 
 export function AudienceSection() {
-  const databaseThemes = useCuratedThemes();
+  const { state, dispatch } = useApp();
   const [selectedVenueId, setSelectedVenueId] = useState<string>(VENUE_PRESETS[0].id);
   const [selectedMenuTab, setSelectedMenuTab] = useState<string>('all');
+
+  const handleMidCta = () => {
+    trackEvent('hero_cta_clicked', { source: 'audience_mid_cta' });
+    if (state.user) {
+      dispatch({ type: 'SET_VIEW', payload: 'user-dashboard' });
+      return;
+    }
+    trackEvent('signup_started', { source: 'audience_mid_cta' });
+    dispatch({ type: 'SET_VIEW', payload: 'signup' });
+  };
 
   const activeVenue = useMemo(
     () => VENUE_PRESETS.find((venue) => venue.id === selectedVenueId) ?? VENUE_PRESETS[0],
@@ -204,8 +216,8 @@ export function AudienceSection() {
   );
 
   const activeTheme = useMemo(
-    () => resolveVenueTheme(databaseThemes, activeVenue),
-    [databaseThemes, activeVenue]
+    () => resolveVenueTheme(CURATED_THEMES, activeVenue),
+    [activeVenue]
   );
 
   const menuCategories: Category[] = useMemo(
@@ -228,93 +240,104 @@ export function AudienceSection() {
   };
 
   return (
-    <section id="who-its-for" className="landing-section bg-background border-b border-border">
+    <section id="who-its-for" className="landing-section bg-[#F6F5F1] dark:bg-[#111317] border-b border-border">
       <div className="landing-container space-y-8 sm:space-y-10">
         <div className="max-w-2xl">
-          <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight text-foreground mb-3">
+          <span className="inline-block text-xs font-mono uppercase tracking-wider text-[#C2530A] dark:text-primary mb-2">
+            Built for hospitality
+          </span>
+          <h2 className="text-2xl sm:text-4xl font-semibold tracking-tight text-foreground mb-3">
             Styled for every kind of food business
           </h2>
-          <p className="text-base text-muted-foreground leading-relaxed">
-            Each venue format can choose a curated Menuzo theme from our library or tailor its own menu colors.
+          <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
+            Pick a venue format below to preview how Menuzo adapts themes, categories, and dish cards automatically.
           </p>
         </div>
 
         {/* Asymmetric Split: Venue Format List (Left) + Live Database-Themed Menu Preview (Right) */}
         <div className="grid grid-cols-1 lg:grid-cols-[0.84fr_1.16fr] gap-6 lg:gap-10 items-center">
-          {/* Left: Quiet Venue Format Selector */}
-          <div
-            role="radiogroup"
-            aria-label="Food business formats and curated themes"
-            className="flex lg:flex-col gap-2.5 overflow-x-auto lg:overflow-visible pb-1 lg:pb-0 scrollbar-hide min-w-0"
-          >
-            {VENUE_PRESETS.map((venue) => {
-              const selected = venue.id === activeVenue.id;
-              const venueTheme = resolveVenueTheme(databaseThemes, venue);
+          {/* Left: Venue Format Selector */}
+          <div className="space-y-3 min-w-0">
+            <div
+              role="radiogroup"
+              aria-label="Food business formats and curated themes"
+              className="flex lg:flex-col gap-2.5 overflow-x-auto lg:overflow-visible pb-1 lg:pb-0 scrollbar-hide min-w-0"
+            >
+              {VENUE_PRESETS.map((venue) => {
+                const selected = venue.id === activeVenue.id;
+                const venueTheme = resolveVenueTheme(CURATED_THEMES, venue);
 
-              return (
-                <button
-                  key={venue.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={selected}
-                  onClick={() => handleSelectVenue(venue)}
-                  className={`shrink-0 lg:shrink lg:w-full flex items-center justify-between gap-4 px-4 py-3.5 rounded-2xl border text-left min-h-[44px] transition-[color,background-color,border-color,box-shadow] cursor-pointer ${
-                    selected
-                      ? 'bg-card border-foreground/25 shadow-xs'
-                      : 'bg-transparent border-border/80 hover:bg-muted/40 hover:border-border'
-                  }`}
-                >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <span
-                      className={`hidden lg:flex w-4 h-4 rounded-full border-2 items-center justify-center shrink-0 transition-colors ${
-                        selected ? 'border-primary' : 'border-muted-foreground/40'
-                      }`}
-                      aria-hidden="true"
-                    >
-                      {selected && <span className="w-2 h-2 rounded-full bg-primary" />}
-                    </span>
-                    <div className="min-w-0">
-                      <span className="block text-sm font-medium text-foreground whitespace-nowrap lg:whitespace-normal">
-                        {venue.label}
+                return (
+                  <button
+                    key={venue.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={selected}
+                    onClick={() => handleSelectVenue(venue)}
+                    className={`shrink-0 lg:shrink lg:w-full flex items-center justify-between gap-4 px-4 py-3.5 rounded-2xl border text-left min-h-[44px] transition-[color,background-color,border-color,box-shadow] cursor-pointer ${
+                      selected
+                        ? 'bg-card border-primary/50 ring-1 ring-primary/20 shadow-xs'
+                        : 'bg-transparent border-border/80 hover:bg-muted/40 hover:border-border'
+                    }`}
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <span
+                        className={`hidden lg:flex w-4 h-4 rounded-full border-2 items-center justify-center shrink-0 transition-colors ${
+                          selected ? 'border-primary' : 'border-muted-foreground/40'
+                        }`}
+                        aria-hidden="true"
+                      >
+                        {selected && <span className="w-2 h-2 rounded-full bg-primary" />}
                       </span>
-                      <span className="hidden lg:block text-xs text-muted-foreground mt-0.5 leading-relaxed">
-                        {venue.summary}
+                      <div className="min-w-0">
+                        <span className="block text-sm font-medium text-foreground whitespace-nowrap lg:whitespace-normal">
+                          {venue.label}
+                        </span>
+                        <span className="hidden lg:block text-xs text-muted-foreground mt-0.5 leading-relaxed">
+                          {venue.summary}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div
+                      className={`inline-flex items-center gap-2 shrink-0 rounded-full border px-2.5 py-1 transition-colors ${
+                        selected
+                          ? 'border-foreground/15 bg-muted/60'
+                          : 'border-border/80 bg-muted/30'
+                      }`}
+                      title={`${venueTheme.name} palette`}
+                    >
+                      <span className="hidden sm:inline text-xs font-medium text-foreground/80">
+                        {venueTheme.name}
+                      </span>
+                      <span
+                        className="inline-flex h-3.5 w-11 rounded-full overflow-hidden border border-black/15 dark:border-white/20 shrink-0"
+                        aria-hidden="true"
+                      >
+                        {venueTheme.swatches.map((swatch) => (
+                          <span
+                            key={swatch.label}
+                            className="flex-1 h-full"
+                            style={{ backgroundColor: swatch.hex }}
+                          />
+                        ))}
                       </span>
                     </div>
-                  </div>
+                  </button>
+                );
+              })}
+            </div>
 
-                  <div
-                    className={`inline-flex items-center gap-2 shrink-0 rounded-full border px-2.5 py-1 transition-colors ${
-                      selected
-                        ? 'border-foreground/15 bg-muted/60'
-                        : 'border-border/80 bg-muted/30'
-                    }`}
-                    title={`${venueTheme.name} palette`}
-                  >
-                    <span className="hidden sm:inline text-xs font-medium text-foreground/80">
-                      {venueTheme.name}
-                    </span>
-                    <span
-                      className="inline-flex h-3.5 w-11 rounded-full overflow-hidden border border-black/15 dark:border-white/20 shrink-0"
-                      aria-hidden="true"
-                    >
-                      {venueTheme.swatches.map((swatch) => (
-                        <span
-                          key={swatch.label}
-                          className="flex-1 h-full"
-                          style={{ backgroundColor: swatch.hex }}
-                        />
-                      ))}
-                    </span>
-                  </div>
-                </button>
-              );
-            })}
+            {/* Mobile venue description (hidden on lg where inline summary shows) */}
+            <p className="lg:hidden text-xs text-muted-foreground px-1">
+              <span className="font-medium text-foreground">{activeVenue.label}:</span>{' '}
+              {activeVenue.summary}
+            </p>
           </div>
 
-          {/* Right: Live Database-Themed Menu Canvas */}
+          {/* Right: Live Curated-Theme Menu Frame */}
           <div
-            className="landing-theme-preview rounded-2xl border border-border overflow-hidden shadow-xs min-w-0"
+            className="landing-phone-frame landing-theme-preview overflow-hidden min-w-0"
             data-shop-theme={isBrandTheme(activeTheme.colors) ? 'brand' : 'custom'}
             style={previewThemeStyles}
             aria-label={`Live themed menu preview for ${activeVenue.shopName} using ${activeTheme.name}`}
@@ -334,13 +357,13 @@ export function AudienceSection() {
                   </span>
                   <span className="font-medium text-foreground truncate">{activeTheme.name}</span>
                 </div>
-                <span className="shrink-0">
+                <span className="font-mono text-[11px] shrink-0">
                   {activeTheme.isPro ? 'Plus theme' : 'Free preset'}
                 </span>
               </div>
 
-              {/* Shop Header & Search Look */}
-              <div className="p-4 space-y-3">
+              {/* Shop Header */}
+              <div className="p-4 pb-3">
                 <div className="rounded-2xl bg-card text-card-foreground card-border p-4 flex items-center justify-between gap-3">
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
@@ -354,14 +377,9 @@ export function AudienceSection() {
                       <span>{activeVenue.location}</span>
                     </p>
                   </div>
-                </div>
-
-                <div
-                  className="shop-search rounded-xl bg-card card-border px-3.5 py-2.5 flex items-center gap-2 text-xs text-muted-foreground"
-                  aria-hidden="true"
-                >
-                  <Search className="w-3.5 h-3.5 shrink-0" strokeWidth={1.5} />
-                  <span>Search dishes</span>
+                  <span className="font-mono text-[11px] text-muted-foreground hidden sm:inline shrink-0">
+                    menuzo.lk/{activeVenue.id}
+                  </span>
                 </div>
               </div>
 
@@ -387,7 +405,7 @@ export function AudienceSection() {
                         {activeVenue.secondaryDish.note}
                       </p>
                     </div>
-                    <span className="text-sm font-bold text-primary tabular-nums shrink-0">
+                    <span className="text-sm font-bold text-primary font-mono tabular-nums shrink-0">
                       {activeVenue.secondaryDish.price}
                     </span>
                   </div>
@@ -395,6 +413,20 @@ export function AudienceSection() {
               </div>
             </div>
           </div>
+        </div>
+
+        {/* Contextual Mid-Page CTA */}
+        <div className="pt-2 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-t border-border">
+          <p className="text-sm text-muted-foreground">
+            Try any preset free—switch themes anytime as your menu grows.
+          </p>
+          <Button
+            onClick={handleMidCta}
+            className="h-11 px-5 rounded-xl bg-primary text-[#090A0C] hover:bg-primary/90 font-semibold text-sm w-full sm:w-auto shrink-0 transition-[color,background-color,transform] active:scale-[0.98]"
+          >
+            Build my free menu
+            <ArrowRight className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
+          </Button>
         </div>
       </div>
     </section>

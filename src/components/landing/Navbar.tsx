@@ -76,15 +76,15 @@ export function Navbar() {
 
   return (
     <header
-      className={`sticky top-0 z-40 transition-colors duration-150 ${
+      className={`sticky top-0 z-50 transition-[background-color,border-color,box-shadow] duration-150 ${
         isScrolled
-          ? 'bg-background/95 border-b border-border'
-          : 'bg-background border-b border-transparent'
+          ? 'bg-background/95 backdrop-blur-md border-b border-border shadow-xs'
+          : 'bg-background border-b border-border/40'
       }`}
     >
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-4 focus:z-50 focus:px-4 focus:py-2.5 focus:rounded-xl focus:bg-primary focus:text-[#12261F] focus:font-medium focus:shadow-md"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-4 focus:z-50 focus:px-4 focus:py-2.5 focus:rounded-xl focus:bg-primary focus:text-[#090A0C] focus:font-medium focus:shadow-md"
       >
         Skip to main content
       </a>
@@ -152,7 +152,7 @@ export function Navbar() {
               <Button
                 size="sm"
                 onClick={() => handlePrimaryClick('navbar')}
-                className="rounded-xl bg-primary text-[#12261F] hover:bg-primary/90 font-medium px-4 gap-2 h-10"
+                className="rounded-xl bg-primary text-[#090A0C] hover:bg-primary/90 font-medium px-4 gap-2 h-10"
               >
                 <LayoutDashboard className="w-4 h-4" strokeWidth={1.5} aria-hidden="true" />
                 Dashboard
@@ -170,7 +170,7 @@ export function Navbar() {
               <Button
                 size="sm"
                 onClick={() => handlePrimaryClick('navbar')}
-                className="rounded-xl bg-primary text-[#12261F] hover:bg-primary/90 font-medium px-4 h-10 transition-[color,background-color,transform] active:scale-[0.98]"
+                className="rounded-xl bg-primary text-[#090A0C] hover:bg-primary/90 font-medium px-4 h-10 transition-[color,background-color,transform] active:scale-[0.98]"
               >
                 Build my free menu
               </Button>
@@ -188,7 +188,7 @@ export function Navbar() {
             <Button
               size="sm"
               onClick={() => handlePrimaryClick('navbar_mobile')}
-              className="rounded-xl bg-primary text-[#12261F] hover:bg-primary/90 font-medium px-3.5 min-h-[44px] text-xs sm:text-sm"
+              className="rounded-xl bg-primary text-[#090A0C] hover:bg-primary/90 font-medium px-3.5 min-h-[44px] text-xs sm:text-sm"
             >
               {state.user ? 'Dashboard' : 'Start free'}
             </Button>
@@ -225,7 +225,7 @@ export function Navbar() {
                   e.preventDefault();
                   scrollToTarget(link.href);
                 }}
-                className="min-h-[44px] flex items-center px-2 text-base font-medium text-foreground hover:text-primary transition-colors border-b border-border/60 last:border-b-0"
+                className="min-h-[44px] flex items-center px-2 text-base font-medium text-foreground hover:text-[#C2530A] dark:hover:text-primary transition-colors border-b border-border/60 last:border-b-0"
               >
                 {link.name}
               </a>
@@ -242,7 +242,7 @@ export function Navbar() {
                   <SwitchAccountButton />
                   <Button
                     onClick={() => handlePrimaryClick('navbar_mobile_drawer')}
-                    className="rounded-xl bg-primary text-[#12261F] hover:bg-primary/90 font-medium flex-1 min-h-[44px] gap-2"
+                    className="rounded-xl bg-primary text-[#090A0C] hover:bg-primary/90 font-medium flex-1 min-h-[44px] gap-2"
                   >
                     <LayoutDashboard className="w-4 h-4" strokeWidth={1.5} aria-hidden="true" />
                     Dashboard
@@ -263,7 +263,7 @@ export function Navbar() {
                 </button>
                 <Button
                   onClick={() => handlePrimaryClick('navbar_mobile_drawer')}
-                  className="rounded-xl bg-primary text-[#12261F] hover:bg-primary/90 font-medium flex-1 min-h-[44px]"
+                  className="rounded-xl bg-primary text-[#090A0C] hover:bg-primary/90 font-medium flex-1 min-h-[44px]"
                 >
                   Build my free menu
                 </Button>

@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useReducer, type ReactNode } from 'react';
 import type { AppState, View, AdminTab, FoodItem, Shop, User, Category, CompanyAdminSection, ManagedShop, MenuPosition, DailyStat } from '@/types';
 
-import { isPublicShopView, parseShopRoute } from '@/lib/shopRoutes';
+import { isPublicShopView, parseCompanyAdminSection, parseShopRoute } from '@/lib/shopRoutes';
 
 const initialShop: Shop = {
   id: '',
@@ -36,6 +36,8 @@ const initialCategories: Category[] = [
 ];
 
 const getInitialView = (): View => parseShopRoute(typeof window === 'undefined' ? '/' : window.location.pathname).view;
+const getInitialCompanyAdminSection = (): CompanyAdminSection =>
+  (typeof window !== 'undefined' && parseCompanyAdminSection?.(window.location.pathname)) || 'dashboard';
 
 const initialState: AppState = {
   menuPosition: null,
@@ -51,7 +53,7 @@ const initialState: AppState = {
   categories: initialCategories,
   searchQuery: '',
   selectedCategory: 'all',
-  companyAdminSection: 'dashboard',
+  companyAdminSection: getInitialCompanyAdminSection(),
   selectedManagedShop: null,
   shopNotFound: false,
 };

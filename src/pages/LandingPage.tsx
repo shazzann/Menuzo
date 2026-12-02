@@ -11,12 +11,16 @@ import { PricingSection } from '@/components/landing/PricingSection';
 import { FAQSection } from '@/components/landing/FAQSection';
 import { Footer } from '@/components/landing/Footer';
 
-export function LandingPage() {
+export interface LandingPageProps {
+  heroHeadline?: string;
+}
+
+export function LandingPage({ heroHeadline }: LandingPageProps = {}) {
   return (
     <div className="landing min-h-screen bg-background text-foreground flex flex-col selection:bg-primary/20 selection:text-primary">
       <Navbar />
       <main id="main-content" className="flex-1">
-        <HeroSection />
+        <HeroSection headline={heroHeadline} />
         <ProofSection />
         <ProblemSolutionSection />
         <HowItWorksSection />

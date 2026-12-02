@@ -165,6 +165,7 @@ export type CompanyAdminSection =
   | 'promotions'
   | 'theme-library'
   | 'theme-marketplace'
+  | 'qr-generator'
   | 'campaigns'
   | 'notifications'
   | 'revenue-reports'

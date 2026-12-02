@@ -3,7 +3,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { useApp } from '@/store';
 import type { AppState, View } from '@/types';
 import { getShopMenuSlug, replaceMenuSlug } from '@/lib/shopUrls';
-import { isOwnerShopView, isPublicShopView, parseShopRoute, shouldReplaceEntry } from '@/lib/shopRoutes';
+import { isOwnerShopView, isPublicShopView, parseCompanyAdminSection, parseShopRoute, shouldReplaceEntry } from '@/lib/shopRoutes';
 
 function getUrlForView(view: View, username: string, state: AppState, foodId?: string): string | null {
   switch (view) {
@@ -21,7 +21,8 @@ function getUrlForView(view: View, username: string, state: AppState, foodId?: s
     case 'seo-digital-menu': return '/digital-menu';
     case 'seo-restaurant-menu': return '/restaurant-menu';
     case 'brand-book': return '/brand-book';
-    case 'company-admin': return '/admin-portal';
+    case 'company-admin':
+      return state.companyAdminSection === 'qr-generator' ? '/admin-portal/qr-generator' : '/admin-portal';
     case 'company-admin-login': return '/admin-login';
     case 'customer-menu': return `/${username}`;
     case 'customer-shop-detail': return `/${username}/shop`;
@@ -57,6 +58,14 @@ export function RouterSync() {
       lastPath.current = location.pathname;
       const route = parseShopRoute(location.pathname);
       if (state.currentView !== route.view) dispatch({ type: 'SET_VIEW', payload: route.view });
+      if (route.view === 'company-admin') {
+        const adminSection = parseCompanyAdminSection?.(location.pathname);
+        if (adminSection && state.companyAdminSection !== adminSection) {
+          dispatch({ type: 'SET_COMPANY_ADMIN_SECTION', payload: adminSection });
+        } else if (!adminSection && state.companyAdminSection === 'qr-generator') {
+          dispatch({ type: 'SET_COMPANY_ADMIN_SECTION', payload: 'dashboard' });
+        }
+      }
       return;
     }
     const route = parseShopRoute(location.pathname);

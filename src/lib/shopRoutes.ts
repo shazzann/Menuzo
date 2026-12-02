@@ -1,4 +1,4 @@
-import type { View } from '@/types';
+import type { CompanyAdminSection, View } from '@/types';
 
 export const isPublicShopView = (view: View) => ['customer-menu','customer-shop-detail','customer-food-detail'].includes(view);
 export const isOwnerShopView = (view: View) => view === 'user-dashboard' || view.startsWith('admin-');
@@ -9,7 +9,14 @@ const exactRoutes: Record<string, View> = {
   '/privacy': 'privacy', '/terms': 'terms', '/about': 'about', '/about-us': 'about', '/brand-book': 'brand-book',
   '/qr-menu': 'seo-qr-menu', '/digital-menu': 'seo-digital-menu', '/restaurant-menu': 'seo-restaurant-menu',
   '/admin': 'company-admin-login', '/admin-login': 'company-admin-login', '/admin-portal': 'company-admin',
+  '/admin-portal/qr-generator': 'company-admin',
 };
+
+export function parseCompanyAdminSection(pathname: string): CompanyAdminSection | null {
+  const path = pathname.replace(/\/+$/, '') || '/';
+  if (path === '/admin-portal/qr-generator') return 'qr-generator';
+  return null;
+}
 
 export function parseShopRoute(pathname: string): { view: View; slug?: string; foodId?: string } {
   const path = pathname.replace(/\/+$/, '') || '/';
