@@ -1,9 +1,6 @@
-import { Banknote, ExternalLink, UtensilsCrossed } from 'lucide-react';
+import { Banknote, QrCode, Smartphone } from 'lucide-react';
 import { LANDING_PROOF_ITEMS } from '@/data/landingProof';
 import { Card } from '@/components/ui/card';
-import { trackEvent } from '@/lib/analytics';
-
-const LIVE_MENU_URL = 'https://menuzo.lk/spicegardenkitchen';
 
 export function ProofSection() {
   if (LANDING_PROOF_ITEMS.length > 0) {
@@ -68,47 +65,52 @@ export function ProofSection() {
   }
 
   return (
-    <section id="trust" className="bg-muted/30 border-b border-border py-8 sm:py-10">
-      <div className="landing-container flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
-        <div className="max-w-md">
-          <h2 className="text-base font-medium text-foreground mb-1">
-            Inspect the live product before signing up
-          </h2>
-          <p className="text-sm text-muted-foreground">
-            Open Spice Garden Kitchen’s public menu in your browser to see what guests receive.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6 flex-1 lg:max-w-2xl">
-          <div className="flex items-start gap-2.5">
-            <ExternalLink className="w-4 h-4 mt-0.5 text-muted-foreground shrink-0" strokeWidth={1.5} aria-hidden="true" />
-            <div>
-              <a
-                href={LIVE_MENU_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={() => trackEvent('demo_first_interaction', { source: 'trust_live_link' })}
-                className="inline-flex items-center gap-1 text-sm font-medium text-foreground hover:text-primary transition-colors min-h-[44px] sm:min-h-0"
-              >
+    <section
+      id="trust"
+      className="bg-muted/35 dark:bg-[#111317] border-b border-border py-4 sm:py-5"
+    >
+      <div className="landing-container">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-border">
+          <div className="flex items-center gap-3 py-2.5 sm:py-1 sm:pr-5">
+            <img
+              src="/Landing/spice-garden-kitchen-logo.webp"
+              alt="Spice Garden Kitchen"
+              width={32}
+              height={32}
+              loading="lazy"
+              className="w-8 h-8 rounded-lg border border-border bg-white object-contain p-0.5 shrink-0"
+            />
+            <div className="min-w-0">
+              <p className="text-xs font-mono uppercase tracking-wider text-muted-foreground">
+                Live sample
+              </p>
+              <p className="text-sm font-medium text-foreground truncate">
                 Spice Garden Kitchen
-              </a>
-              <p className="text-xs text-muted-foreground">Live Menuzo public menu</p>
+              </p>
             </div>
           </div>
 
-          <div className="flex items-start gap-2.5">
-            <UtensilsCrossed className="w-4 h-4 mt-0.5 text-muted-foreground shrink-0" strokeWidth={1.5} aria-hidden="true" />
-            <div>
-              <p className="text-sm font-medium text-foreground">Direct table ordering</p>
-              <p className="text-xs text-muted-foreground">Guests browse and order with staff</p>
+          <div className="flex items-center gap-3 py-2.5 sm:py-1 sm:px-5">
+            <Smartphone className="w-4 h-4 text-[#C2530A] dark:text-primary shrink-0" strokeWidth={1.75} aria-hidden="true" />
+            <div className="min-w-0">
+              <p className="text-sm font-medium text-foreground">Instant browser menu</p>
+              <p className="text-xs text-muted-foreground">No app install for guests</p>
             </div>
           </div>
 
-          <div className="flex items-start gap-2.5">
-            <Banknote className="w-4 h-4 mt-0.5 text-muted-foreground shrink-0" strokeWidth={1.5} aria-hidden="true" />
-            <div>
-              <p className="text-sm font-medium text-foreground">Transparent LKR plans</p>
-              <p className="text-xs text-muted-foreground">No per-order commissions</p>
+          <div className="flex items-center gap-3 py-2.5 sm:py-1 sm:px-5">
+            <QrCode className="w-4 h-4 text-[#C2530A] dark:text-primary shrink-0" strokeWidth={1.75} aria-hidden="true" />
+            <div className="min-w-0">
+              <p className="text-sm font-medium text-foreground">Permanent table QR</p>
+              <p className="text-xs text-muted-foreground">Update prices without reprints</p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-3 py-2.5 sm:py-1 sm:pl-5">
+            <Banknote className="w-4 h-4 text-[#C2530A] dark:text-primary shrink-0" strokeWidth={1.75} aria-hidden="true" />
+            <div className="min-w-0">
+              <p className="text-sm font-medium text-foreground">0% order commission</p>
+              <p className="text-xs text-muted-foreground">Flat LKR plans, free to start</p>
             </div>
           </div>
         </div>

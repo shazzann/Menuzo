@@ -63,28 +63,28 @@ export function Footer() {
             <a
               href="#product"
               onClick={(e) => handleSectionLink(e, '#product')}
-              className="inline-flex items-center min-h-[44px] sm:min-h-0 hover:text-primary transition-colors"
+              className="inline-flex items-center min-h-[44px] sm:min-h-0 hover:text-[#C2530A] dark:hover:text-primary transition-colors"
             >
               Product
             </a>
             <a
               href="#features"
               onClick={(e) => handleSectionLink(e, '#features')}
-              className="inline-flex items-center min-h-[44px] sm:min-h-0 hover:text-primary transition-colors"
+              className="inline-flex items-center min-h-[44px] sm:min-h-0 hover:text-[#C2530A] dark:hover:text-primary transition-colors"
             >
               Features
             </a>
             <a
               href="#pricing"
               onClick={(e) => handleSectionLink(e, '#pricing')}
-              className="inline-flex items-center min-h-[44px] sm:min-h-0 hover:text-primary transition-colors"
+              className="inline-flex items-center min-h-[44px] sm:min-h-0 hover:text-[#C2530A] dark:hover:text-primary transition-colors"
             >
               Pricing
             </a>
             <a
               href="#faq"
               onClick={(e) => handleSectionLink(e, '#faq')}
-              className="inline-flex items-center min-h-[44px] sm:min-h-0 hover:text-primary transition-colors"
+              className="inline-flex items-center min-h-[44px] sm:min-h-0 hover:text-[#C2530A] dark:hover:text-primary transition-colors"
             >
               FAQ
             </a>
@@ -92,37 +92,46 @@ export function Footer() {
               href={supportHref}
               target={supportHref.startsWith('http') ? '_blank' : undefined}
               rel={supportHref.startsWith('http') ? 'noopener noreferrer' : undefined}
-              className="inline-flex items-center min-h-[44px] sm:min-h-0 hover:text-primary transition-colors text-left"
+              className="inline-flex items-center min-h-[44px] sm:min-h-0 hover:text-[#C2530A] dark:hover:text-primary transition-colors text-left"
             >
               Support
             </a>
-            <button
-              type="button"
-              onClick={() => handleNavigate('about')}
-              className="inline-flex items-center min-h-[44px] sm:min-h-0 hover:text-primary transition-colors text-left"
+            <a
+              href="/about"
+              onClick={(e) => {
+                e.preventDefault();
+                handleNavigate('about');
+              }}
+              className="inline-flex items-center min-h-[44px] sm:min-h-0 hover:text-[#C2530A] dark:hover:text-primary transition-colors text-left"
             >
               About Us
-            </button>
+            </a>
           </nav>
         </div>
 
         <div className="pt-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs sm:text-sm text-muted-foreground">
           <p>© {new Date().getFullYear()} Menuzo. Sri Lanka (LKR). All rights reserved.</p>
           <div className="flex flex-wrap items-center gap-6">
-            <button
-              type="button"
-              onClick={() => handleNavigate('privacy')}
-              className="inline-flex items-center min-h-[44px] sm:min-h-0 hover:text-primary transition-colors"
+            <a
+              href="/privacy"
+              onClick={(e) => {
+                e.preventDefault();
+                handleNavigate('privacy');
+              }}
+              className="inline-flex items-center min-h-[44px] sm:min-h-0 hover:text-[#C2530A] dark:hover:text-primary transition-colors"
             >
               Privacy Policy
-            </button>
-            <button
-              type="button"
-              onClick={() => handleNavigate('terms')}
-              className="inline-flex items-center min-h-[44px] sm:min-h-0 hover:text-primary transition-colors"
+            </a>
+            <a
+              href="/terms"
+              onClick={(e) => {
+                e.preventDefault();
+                handleNavigate('terms');
+              }}
+              className="inline-flex items-center min-h-[44px] sm:min-h-0 hover:text-[#C2530A] dark:hover:text-primary transition-colors"
             >
               Terms & Conditions
-            </button>
+            </a>
           </div>
         </div>
       </div>

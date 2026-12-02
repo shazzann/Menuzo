@@ -2,7 +2,6 @@ import { AppProvider, useApp } from '@/store';
 import { ThemeProvider } from '@/components/shared/ThemeProvider';
 import { LandingPage } from '@/pages/LandingPage';
 import { SeoLandingPage } from '@/pages/SeoLandingPage';
-import { AdminShopDetailsPage } from '@/pages/AdminShopDetailsPage';
 import {
   LoginPage,
   SignupPage,
@@ -18,6 +17,7 @@ import {
   AdminAddFoodPage,
   AdminAnalyticsPage,
   AdminSettingsPage,
+  AdminShopDetailsPage,
   AdminThemePage,
   AdminQrPage,
   AdminSecurityPage,

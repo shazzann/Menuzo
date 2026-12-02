@@ -89,7 +89,7 @@ test('landing pricing adapter computes annual monthly equivalent and savings onl
 test('landing page keeps V2 9-section main structure, zero framer-motion, zero iframes, and verified proof links', () => {
   const landingPageSource = readFileSync(new URL('../src/pages/LandingPage.tsx', import.meta.url), 'utf8');
   const expectedOrder = [
-    '<HeroSection />',
+    '<HeroSection',
     '<ProofSection />',
     '<ProblemSolutionSection />',
     '<HowItWorksSection />',
@@ -136,10 +136,11 @@ test('landing page keeps V2 9-section main structure, zero framer-motion, zero i
   const heroSource = readFileSync(new URL('../src/components/landing/HeroSection.tsx', import.meta.url), 'utf8');
   assert.ok(heroSource.includes('https://menuzo.lk/spicegardenkitchen'));
   assert.ok(heroSource.includes('Explore live menu'));
-  assert.ok(heroSource.includes('Open live menu'));
+  assert.ok(!heroSource.includes('Open live menu'), 'Avoid duplicate external demo links inside Hero');
   assert.ok(heroSource.includes('FoodCard'));
   assert.ok(heroSource.includes('CategoryTabs'));
   assert.ok(heroSource.includes('/Landing/spice-garden-kitchen-logo.webp'));
+  assert.ok(heroSource.includes('QRCodeSVG'));
 
   const finalCtaSource = readFileSync(new URL('../src/components/landing/FinalCTASection.tsx', import.meta.url), 'utf8');
   assert.ok(finalCtaSource.includes('Explore Menuzo'));

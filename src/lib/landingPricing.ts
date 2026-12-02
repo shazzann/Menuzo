@@ -120,7 +120,7 @@ export function buildLandingPricingModel(
     `${FREE_PLAN_LIMITS.items} food items`,
     `${FREE_PLAN_LIMITS.categories} menu categories`,
     'Digital menu & standard QR code',
-    'Preset menu themes (3–5 themes)',
+    '5 preset menu themes',
     'Shareable Menuzo menu link',
     'Basic view counts',
   ];

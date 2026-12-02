@@ -40,6 +40,7 @@ export const AdminPreviewPage = lazyNamed(() => import('@/pages/AdminPreviewPage
 export const AdminAddFoodPage = lazyNamed(() => import('@/pages/AdminAddFoodPage'), 'AdminAddFoodPage');
 export const AdminAnalyticsPage = lazyNamed(() => import('@/pages/AdminAnalyticsPage'), 'AdminAnalyticsPage');
 export const AdminSettingsPage = lazyNamed(() => import('@/pages/AdminSettingsPage'), 'AdminSettingsPage');
+export const AdminShopDetailsPage = lazyNamed(() => import('@/pages/AdminShopDetailsPage'), 'AdminShopDetailsPage');
 export const AdminThemePage = lazyNamed(() => import('@/pages/AdminThemePage'), 'AdminThemePage');
 export const AdminQrPage = lazyNamed(() => import('@/pages/AdminQrPage'), 'AdminQrPage');
 export const AdminSecurityPage = lazyNamed(() => import('@/pages/AdminSecurityPage'), 'AdminSecurityPage');
