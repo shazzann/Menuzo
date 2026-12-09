@@ -1,4 +1,4 @@
-import { SectionHeader } from './SectionHeader';
+import { motion } from './lite-motion';
 import { useEffect, useRef, useState } from 'react';
 
 const mobilePreviews = [
@@ -78,14 +78,39 @@ export function FeaturesSection() {
   }, [isPaused]);
 
   return (
-    <section id="features" className="py-12 md:py-20 lg:py-24 px-4 overflow-hidden">
-      <div className="max-w-7xl mx-auto">
-        <SectionHeader label="Features" title="Every screen of your menu, as guests see it" className="mb-8 md:mb-12">
-          Categories, photos, prices and themes, all set up from one dashboard
-        </SectionHeader>
+    <section id="features" className="py-12 md:py-20 lg:py-24 px-4 bg-background relative overflow-hidden">
+      {/* Decorative gradient blur */}
+      <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-[800px] h-[800px] bg-primary/5 rounded-full blur-[120px] -z-10 pointer-events-none" />
 
-        {/* Screenshot carousel */}
-        <div className="relative max-w-[100vw] -mx-4 sm:mx-auto sm:max-w-6xl">
+      <div className="max-w-7xl mx-auto">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, margin: "-100px" }}
+          transition={{ duration: 0.6 }}
+          className="text-center mb-8 md:mb-12"
+        >
+          <span className="inline-block px-4 py-1.5 rounded-full bg-primary/10 text-primary text-sm font-bold uppercase tracking-widest mb-4">
+            Everything You Need
+          </span>
+          <h2 className="text-4xl md:text-5xl lg:text-6xl font-bold tracking-tight mb-6">
+            Powerful simplicity <br className="hidden md:block" /> behind every dish.
+          </h2>
+          <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
+            Create, customize, and manage your restaurant menu from one simple platform.
+          </p>
+        </motion.div>
+
+        {/* Main Screenshot Area - Mobile Carousel */}
+        <motion.div
+          initial={{ opacity: 0, y: 40 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, margin: "-100px" }}
+          transition={{ duration: 0.8, type: "spring", bounce: 0.4 }}
+          className="relative max-w-[100vw] -mx-4 sm:mx-auto sm:max-w-6xl py-4 md:py-8"
+        >
+          <div className="absolute inset-0 bg-gradient-to-b from-primary/10 to-transparent rounded-[3rem] blur-3xl opacity-50 pointer-events-none" />
+
           {/* Cleaner solution: CSS Mask Image for edge fading instead of solid color overlays */}
           <div className="[mask-image:linear-gradient(to_right,transparent,black_10%,black_90%,transparent)] md:[mask-image:linear-gradient(to_right,transparent,black_5%,black_95%,transparent)] w-full overflow-hidden py-2">
             <div
@@ -115,20 +140,25 @@ export function FeaturesSection() {
                 setIsPaused(false);
                 isDragging.current = false;
               }}
-              className="flex items-center gap-6 md:gap-8 w-full px-4 md:px-8 py-4 overflow-x-auto hide-scrollbar select-none cursor-grab active:cursor-grabbing"
+              className="flex items-center gap-6 md:gap-10 w-full px-4 md:px-10 py-6 md:py-8 relative z-10 overflow-x-auto hide-scrollbar select-none cursor-grab active:cursor-grabbing"
               style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }} // hide scrollbar for Firefox/IE
             >
               {[...mobilePreviews, ...mobilePreviews].map((src, idx) => (
                 <div
                   key={idx}
-                  className="p-2 rounded-[28px] bg-[#1a1816] shadow-[0_8px_24px_rgba(0,0,0,0.08)] relative flex-shrink-0"
+                  className="p-2 md:p-2.5 rounded-[2rem] md:rounded-[2.25rem] border border-neutral-800/80 bg-[#121316] shadow-2xl relative flex-shrink-0 group transform transition-all duration-300 hover:scale-[1.02] hover:border-neutral-700/80 hover:shadow-primary/10"
                 >
-                  <div className="w-[220px] md:w-[240px] aspect-[1179/2556] rounded-[20px] overflow-hidden bg-black relative">
+                  <div className="w-[220px] md:w-[240px] aspect-[1179/2556] rounded-[1.4rem] md:rounded-[1.6rem] overflow-hidden bg-black relative">
+                    {/* Fallback gradient if image is missing */}
+                    <div className="absolute inset-0 bg-gradient-to-br from-zinc-800 to-zinc-900 flex items-center justify-center text-zinc-700 text-sm font-medium -z-10">
+                      Mobile Preview {(idx % mobilePreviews.length) + 1}
+                    </div>
+
                     <img
                       loading="lazy"
                       decoding="async"
                       src={src}
-                      alt={`Menuzo screen ${(idx % mobilePreviews.length) + 1}`}
+                      alt={`Mobile Preview ${(idx % mobilePreviews.length) + 1}`}
                       className="w-full h-full object-cover block relative z-0 select-none pointer-events-none"
                       onError={(e) => {
                         // Hide broken image icon if placeholder image doesn't exist yet
@@ -143,7 +173,7 @@ export function FeaturesSection() {
               ))}
             </div>
           </div>
-        </div>
+        </motion.div>
       </div>
     </section>
   );

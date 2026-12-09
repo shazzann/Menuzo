@@ -1,7 +1,6 @@
-import { Check, Minus, ArrowRight, X } from 'lucide-react';
+import { Check, CheckCircle2, Minus, Sparkles, ArrowRight, XCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { motion } from './lite-motion';
-import { SectionHeader } from './SectionHeader';
 import { useApp } from '@/store';
 import { useEffect, useState } from 'react';
 import { BillingService } from '@/services/billing.service';
@@ -83,7 +82,7 @@ export function PricingSection() {
         price: `${currency} 0`,
         period: 'Forever free',
         billingNote: undefined,
-        cta: 'Get started free',
+        cta: 'Get Started Free',
       };
     }
 
@@ -108,7 +107,7 @@ export function PricingSection() {
         name: 'Enterprise',
         price: isYearly ? formatPrice(enterpriseMonthlyEquiv) : formatPrice(enterpriseMonthly),
         period: '/month',
-        badge: isYearly ? `Save ${formatPrice(enterpriseYearlySavings)}/yr` : 'Full access',
+        badge: isYearly ? `Save ${formatPrice(enterpriseYearlySavings)}/yr` : 'Full Access',
         billingNote: isYearly
           ? `Billed ${formatPrice(enterpriseYearly)} annually (was ${formatPrice(enterpriseYearlyRegular)}) · Save ${enterpriseSavingsPercent}%`
           : `Monthly plan: ${formatPrice(enterpriseMonthly)} per month.`,
@@ -136,11 +135,25 @@ export function PricingSection() {
   ];
 
   return (
-    <section id="pricing" className="py-12 md:py-20 lg:py-24 px-4">
+    <section id="pricing" className="py-12 md:py-20 lg:py-24 px-4 bg-muted/20 relative overflow-hidden border-t border-border/50">
       <div className="max-w-7xl mx-auto">
-        <SectionHeader label="Pricing" title="Start free, upgrade when you grow" className="mb-8 sm:mb-10">
-          Choose the Menuzo plan that fits your restaurant
-        </SectionHeader>
+        <motion.div 
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          transition={{ duration: 0.5 }}
+          className="text-center mb-10 sm:mb-12"
+        >
+          <span className="inline-block px-4 py-1.5 rounded-full bg-primary/10 text-primary text-sm font-bold uppercase tracking-widest mb-4">
+            Pricing
+          </span>
+          <h2 className="text-3xl sm:text-5xl md:text-6xl font-bold mb-4 sm:mb-6 tracking-tight">
+            Simple pricing. More possibilities.
+          </h2>
+          <p className="text-base sm:text-xl text-muted-foreground max-w-2xl mx-auto">
+            Choose the right Menuzo plan for your restaurant.
+          </p>
+        </motion.div>
 
         {/* Monthly / Annually Segmented Toggle */}
         <motion.div 
@@ -153,16 +166,16 @@ export function PricingSection() {
           <div 
             role="radiogroup" 
             aria-label="Billing frequency" 
-            className="inline-flex items-center p-1 rounded-[12px] bg-card border border-border"
+            className="inline-flex items-center p-1.5 rounded-full bg-card/90 dark:bg-[#1C1E22] border border-border/80 shadow-md backdrop-blur-sm transition-all"
           >
             <button
               type="button"
               role="radio"
               aria-checked={!isYearly}
               onClick={() => setBillingCycle('monthly')}
-              className={`relative h-9 px-4 rounded-[8px] text-sm font-medium transition-colors duration-150 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 ${
+              className={`relative px-6 py-2.5 rounded-full text-sm font-semibold transition-all duration-200 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 ${
                 !isYearly
-                  ? 'bg-foreground text-background'
+                  ? 'bg-primary text-primary-foreground shadow-sm'
                   : 'text-muted-foreground hover:text-foreground'
               }`}
             >
@@ -173,18 +186,18 @@ export function PricingSection() {
               role="radio"
               aria-checked={isYearly}
               onClick={() => setBillingCycle('yearly')}
-              className={`relative flex items-center gap-2 h-9 px-4 rounded-[8px] text-sm font-medium transition-colors duration-150 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 ${
+              className={`relative flex items-center gap-2 px-6 py-2.5 rounded-full text-sm font-semibold transition-all duration-200 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 ${
                 isYearly
-                  ? 'bg-foreground text-background'
+                  ? 'bg-primary text-primary-foreground shadow-sm'
                   : 'text-muted-foreground hover:text-foreground'
               }`}
             >
               <span>Annually</span>
               <span
-                className={`inline-flex items-center text-xs font-normal transition-colors ${
+                className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold tracking-wide transition-colors ${
                   isYearly
-                    ? 'text-background/70'
-                    : 'text-ink'
+                    ? 'bg-primary-foreground/20 text-primary-foreground'
+                    : 'bg-primary/10 text-primary dark:text-[#FB8500]'
                 }`}
               >
                 Up to 16.7% off
@@ -193,7 +206,8 @@ export function PricingSection() {
           </div>
           <p className="mt-3 min-h-5 text-center text-xs sm:text-sm text-muted-foreground" aria-live="polite">
             {isYearly ? (
-              <span>
+              <span className="inline-flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400 font-medium">
+                <Sparkles className="h-3.5 w-3.5 shrink-0" />
                 Annual savings: Save {formatPrice(plusYearlySavings)} on Plus · Save {formatPrice(enterpriseYearlySavings)} on Enterprise
               </span>
             ) : (
@@ -215,14 +229,23 @@ export function PricingSection() {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
                 transition={{ duration: 0.5, delay: i * 0.1 }}
-                className={`relative flex flex-col p-6 sm:p-8 rounded-2xl border bg-card ${
-                  isPlus ? 'border-primary' : 'border-border'
+                whileHover={{ y: -6 }}
+                className={`relative flex flex-col p-6 sm:p-8 rounded-[2rem] border transition-all duration-300 ${
+                  isPlus
+                    ? 'border-primary bg-primary/5 shadow-2xl scale-[1.02] z-10'
+                    : isEnterprise
+                    ? 'border-purple-500/50 bg-gradient-to-b from-purple-500/5 to-transparent shadow-xl'
+                    : 'border-border/60 bg-card shadow-lg hover:shadow-xl'
                 }`}
               >
                 {plan.badge && (
                   <div
-                    className={`absolute -top-3 left-6 px-2.5 h-6 inline-flex items-center text-xs font-medium rounded-[6px] ${
-                      isPlus ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground border border-border'
+                    className={`absolute -top-3.5 left-1/2 -translate-x-1/2 px-3.5 py-1 text-xs font-bold uppercase tracking-widest rounded-full shadow-lg ${
+                      isPlus
+                        ? 'bg-primary text-primary-foreground'
+                        : isEnterprise
+                        ? 'bg-purple-600 text-white'
+                        : 'bg-muted text-muted-foreground'
                     }`}
                   >
                     {plan.badge}
@@ -230,7 +253,7 @@ export function PricingSection() {
                 )}
 
                 <div className="mb-4">
-                  <h3 className="text-xl font-medium mb-1">{plan.name}</h3>
+                  <h3 className="text-xl sm:text-2xl font-bold mb-1">{plan.name}</h3>
                   <p className="text-xs sm:text-sm text-muted-foreground min-h-[2.5rem]">
                     {plan.description}
                   </p>
@@ -238,27 +261,27 @@ export function PricingSection() {
 
                 <div className="mb-4 pb-4 border-b border-border/50">
                   <div className="flex flex-wrap items-baseline gap-1.5">
-                    <span className="text-3xl sm:text-4xl font-medium tracking-[-0.02em] tabular-nums">
+                    <span className="text-3xl sm:text-4xl font-bold tracking-tight">
                       {plan.price}
                     </span>
                     {plan.period && (
-                      <span className="text-muted-foreground text-sm">
+                      <span className="text-muted-foreground font-medium text-sm sm:text-base">
                         {plan.period}
                       </span>
                     )}
                   </div>
                   {plan.billingNote && (
-                    <p className="mt-2 text-xs text-muted-foreground">
+                    <p className="mt-2 text-xs text-muted-foreground font-medium">
                       {plan.billingNote}
                     </p>
                   )}
                 </div>
 
                 <div className="mb-6 space-y-1">
-                  <p className="text-xs text-muted-foreground mb-2">
-                    Limits
+                  <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3">
+                    Limits & Highlights
                   </p>
-                  <p className="text-sm font-medium text-foreground tabular-nums">
+                  <p className="text-sm font-semibold text-foreground">
                     {plan.id === 'free' ? `${PLAN_LIMITS.free.items} food items · ${PLAN_LIMITS.free.categories} categories`
                       : isPlus ? `${PLAN_LIMITS.plus.items} food items · ${PLAN_LIMITS.plus.categories} categories`
                       : `${PLAN_LIMITS.enterprise.items} food items · ${PLAN_LIMITS.enterprise.categories} categories`}
@@ -267,24 +290,28 @@ export function PricingSection() {
 
                 <ul className="space-y-3 mb-8 flex-1">
                   {plan.features.map((feat, idx) => (
-                    <li key={idx} className="flex items-start gap-2.5 text-sm">
-                      <Check className={`w-4 h-4 mt-0.5 shrink-0 ${isPlus ? 'text-ink' : 'text-muted-foreground'}`} strokeWidth={1.5} />
+                    <li key={idx} className="flex items-start gap-2.5 text-xs sm:text-sm font-medium">
+                      <CheckCircle2
+                        className={`w-4 h-4 mt-0.5 shrink-0 ${
+                          isPlus ? 'text-primary' : isEnterprise ? 'text-purple-400' : 'text-muted-foreground'
+                        }`}
+                      />
                       <span>{feat}</span>
                     </li>
                   ))}
                   {plan.notIncluded?.map((feat, idx) => (
-                    <li key={`not-${idx}`} className="flex items-start gap-2.5 text-sm text-muted-foreground/60">
-                      <X className="w-4 h-4 mt-0.5 shrink-0" strokeWidth={1.5} />
+                    <li key={`not-${idx}`} className="flex items-start gap-2.5 text-xs sm:text-sm font-medium text-muted-foreground/40">
+                      <XCircle className="w-4 h-4 mt-0.5 shrink-0 text-muted-foreground/30" />
                       <span>{feat}</span>
                     </li>
                   ))}
                 </ul>
 
                 <Button 
-                  className={`w-full h-12 rounded-[10px] text-base font-medium gap-2 transition-colors ${
-                    isPlus ? 'bg-primary text-primary-foreground hover:bg-primary/90' : 'bg-transparent hover:bg-muted'
+                  className={`w-full h-12 rounded-xl text-sm sm:text-base font-semibold gap-2 ${
+                    isEnterprise ? 'bg-purple-600 hover:bg-purple-700 text-white' : ''
                   }`}
-                  variant={isPlus ? 'default' : 'outline'}
+                  variant={isPlus ? 'default' : isEnterprise ? 'default' : 'outline'}
                   onClick={() => {
                     trackEvent('pricing_cta_clicked', { source: 'pricing', plan: plan.id, billing_cycle: isYearly ? 'yearly' : 'monthly' });
                     try {
@@ -296,9 +323,7 @@ export function PricingSection() {
                           sessionStorage.setItem('menuzo_upgrade_intent', 'enterprise');
                         }
                       }
-                    } catch {
-                      // Storage can be blocked (private mode); the plan choice is optional.
-                    }
+                    } catch {}
                     dispatch({
                       type: 'SET_VIEW',
                       payload: (isPlus || isEnterprise)
@@ -308,7 +333,7 @@ export function PricingSection() {
                   }}
                 >
                   {plan.cta}
-                  {(isPlus || isEnterprise) && <ArrowRight className="w-4 h-4 ml-1" strokeWidth={1.5} />}
+                  {(isPlus || isEnterprise) && <ArrowRight className="w-4 h-4 ml-1" />}
                 </Button>
               </motion.div>
             );
@@ -321,28 +346,28 @@ export function PricingSection() {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           transition={{ duration: 0.5 }}
-          className="max-w-5xl mx-auto rounded-2xl border border-border bg-card p-6 sm:p-8 overflow-x-auto"
+          className="mt-12 md:mt-16 max-w-5xl mx-auto rounded-3xl border border-border/60 bg-card p-6 sm:p-10 shadow-lg overflow-x-auto"
         >
           <div className="text-center mb-8">
-            <h3 className="text-2xl font-medium tracking-[-0.01em]">Compare plans</h3>
+            <h3 className="text-2xl sm:text-3xl font-bold tracking-tight">Feature Comparison</h3>
             <p className="text-sm text-muted-foreground mt-2">
-              What each Menuzo plan includes
+              Compare features and capabilities across all Menuzo tiers.
             </p>
           </div>
 
           <table className="w-full text-left border-collapse text-xs sm:text-sm">
             <thead>
-              <tr className="border-b border-border">
-                <th className="py-3 px-3 sm:px-4 font-medium text-foreground">Feature</th>
-                <th className="py-3 px-3 sm:px-4 font-medium text-center text-foreground">Free</th>
-                <th className="py-3 px-3 sm:px-4 font-medium text-center text-ink">Plus</th>
-                <th className="py-3 px-3 sm:px-4 font-medium text-center text-foreground">Enterprise</th>
+              <tr className="border-b border-border/80">
+                <th className="py-3 px-3 sm:px-4 font-semibold text-foreground">Feature</th>
+                <th className="py-3 px-3 sm:px-4 font-semibold text-center text-foreground">Free</th>
+                <th className="py-3 px-3 sm:px-4 font-semibold text-center text-primary">Plus</th>
+                <th className="py-3 px-3 sm:px-4 font-semibold text-center text-purple-400">Enterprise</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-border">
+            <tbody className="divide-y divide-border/40">
               {comparisonRows.map((row, idx) => (
-                <tr key={idx}>
-                  <td className="py-3.5 px-3 sm:px-4">{row.feature}</td>
+                <tr key={idx} className="hover:bg-muted/30 transition-colors">
+                  <td className="py-3.5 px-3 sm:px-4 font-medium">{row.feature}</td>
                   <td className="py-3.5 px-3 sm:px-4 text-center text-muted-foreground">
                     {typeof row.free === 'boolean' ? (
                       row.free ? <Check className="w-4 h-4 mx-auto text-muted-foreground" /> : <Minus className="w-4 h-4 mx-auto text-muted-foreground/40" />
@@ -350,16 +375,16 @@ export function PricingSection() {
                       row.free
                     )}
                   </td>
-                  <td className="py-3.5 px-3 sm:px-4 text-center text-foreground">
+                  <td className="py-3.5 px-3 sm:px-4 text-center font-semibold text-foreground">
                     {typeof row.plus === 'boolean' ? (
-                      row.plus ? <Check className="w-4 h-4 mx-auto text-ink" strokeWidth={1.5} /> : <Minus className="w-4 h-4 mx-auto text-muted-foreground/40" />
+                      row.plus ? <Check className="w-4 h-4 mx-auto text-primary" /> : <Minus className="w-4 h-4 mx-auto text-muted-foreground/40" />
                     ) : (
                       row.plus
                     )}
                   </td>
-                  <td className="py-3.5 px-3 sm:px-4 text-center text-foreground">
+                  <td className="py-3.5 px-3 sm:px-4 text-center font-bold text-foreground">
                     {typeof row.enterprise === 'boolean' ? (
-                      row.enterprise ? <Check className="w-4 h-4 mx-auto text-foreground" strokeWidth={1.5} /> : <Minus className="w-4 h-4 mx-auto text-muted-foreground/40" />
+                      row.enterprise ? <Check className="w-4 h-4 mx-auto text-purple-400" /> : <Minus className="w-4 h-4 mx-auto text-muted-foreground/40" />
                     ) : (
                       row.enterprise
                     )}

@@ -1,58 +1,82 @@
-import { Frame, Image, Palette } from 'lucide-react';
 import { motion } from './lite-motion';
-import { SectionHeader } from './SectionHeader';
+import { Download, Share2, Palette, Image, Frame } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 
-const OPTIONS = [
-  { title: 'Brand colors', desc: 'Match the QR code to your exact hex codes', icon: Palette },
-  { title: 'Logo in the center', desc: 'Place your restaurant logo in the middle of the code', icon: Image },
-  { title: 'Frame styles', desc: 'Add a "Scan to view menu" frame automatically', icon: Frame },
-];
 
 export function QRShowcaseSection() {
   return (
-    <section className="py-12 md:py-20 lg:py-24 px-4">
-      <div className="max-w-6xl mx-auto grid lg:grid-cols-2 gap-10 lg:gap-20 items-center">
-        {/* A table card holding the QR code */}
-        <motion.div
-          initial={{ opacity: 0, y: 8 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: '-80px' }}
-          transition={{ duration: 0.4 }}
-          className="order-2 lg:order-1 flex justify-center"
-        >
-          <div className="w-full max-w-[340px] rounded-2xl bg-card border border-border p-6 shadow-[0_8px_24px_rgba(0,0,0,0.06)]">
-            <div className="rounded-xl bg-white p-5 border border-black/5">
-              <img
-                loading="lazy"
-                decoding="async"
-                src="/Landing/opt/spice-garden-qr.webp"
-                alt="QR code for the Spice Garden Kitchen menu"
-                width="640"
-                height="640"
-                className="w-full h-auto"
-              />
+    <section className="py-12 md:py-20 lg:py-24 px-4 overflow-hidden bg-background">
+      <div className="max-w-7xl mx-auto">
+        <div className="grid lg:grid-cols-2 gap-20 items-center">
+          
+          <motion.div 
+            initial={{ opacity: 0, x: -50 }}
+            whileInView={{ opacity: 1, x: 0 }}
+            viewport={{ once: true, margin: "-100px" }}
+            transition={{ duration: 0.8, type: "spring" }}
+            className="relative"
+          >
+            {/* The QR display */}
+            <div className="aspect-square max-w-md mx-auto rounded-[3rem] bg-gradient-to-tr from-primary/10 via-primary/5 to-orange-500/10 p-8 md:p-12 border border-primary/20 shadow-2xl shadow-primary/5 flex items-center justify-center relative backdrop-blur-3xl">
+               <div className="bg-white p-6 rounded-3xl shadow-xl w-full h-full flex flex-col items-center justify-center relative z-10 border-4 border-primary overflow-hidden">
+                 <img 
+                   loading="lazy" 
+                   decoding="async" 
+                   src="/Landing/opt/spice-garden-qr.webp" 
+                   alt="Spice Garden Kitchen QR Code" 
+                   className="w-full h-full object-contain"
+                 />
+               </div>
+
+               {/* Decorative elements */}
+               <motion.div 
+                 animate={{ rotate: 360 }}
+                 transition={{ duration: 50, repeat: Infinity, ease: "linear" }}
+                 className="absolute inset-0 rounded-[3rem] border border-dashed border-primary/30 -z-10"
+               />
             </div>
-            <p className="mt-5 text-center text-lg font-medium">Scan to view menu</p>
-            <p className="mt-1 text-center text-sm text-muted-foreground">Spice Garden Kitchen</p>
-          </div>
-        </motion.div>
+            
+            <div className="flex justify-center gap-4 mt-8">
+               <Button variant="outline" className="rounded-full gap-2 shadow-sm"><Download className="w-4 h-4"/> Download PNG</Button>
+               <Button variant="outline" className="rounded-full gap-2 shadow-sm"><Share2 className="w-4 h-4"/> Share Link</Button>
+            </div>
+          </motion.div>
 
-        <div className="order-1 lg:order-2">
-          <SectionHeader label="QR codes" title="A QR code that looks like your place" align="left" className="mb-8">
-            Skip the plain black-and-white square. Use your brand colors and logo, and frame it for the table.
-          </SectionHeader>
+          <motion.div
+            initial={{ opacity: 0, x: 50 }}
+            whileInView={{ opacity: 1, x: 0 }}
+            viewport={{ once: true, margin: "-100px" }}
+            transition={{ duration: 0.8, type: "spring" }}
+          >
+            <span className="inline-block px-4 py-1.5 rounded-full bg-primary/10 text-primary text-sm font-bold uppercase tracking-widest mb-4">
+              QR Customization
+            </span>
+            <h2 className="text-4xl md:text-5xl font-bold mb-6 tracking-tight">Make it yours.</h2>
+            <p className="text-xl text-muted-foreground mb-10 leading-relaxed font-medium">
+              Don't settle for generic black-and-white squares. Customize your QR code with your brand colors, logo, and unique patterns.
+            </p>
 
-          <ul className="divide-y divide-border border-y border-border">
-            {OPTIONS.map(({ title, desc, icon: Icon }) => (
-              <li key={title} className="flex gap-4 py-5">
-                <Icon className="w-[18px] h-[18px] mt-0.5 text-muted-foreground shrink-0" strokeWidth={1.5} />
-                <div>
-                  <h3 className="text-base font-medium mb-1">{title}</h3>
-                  <p className="text-muted-foreground">{desc}</p>
-                </div>
-              </li>
-            ))}
-          </ul>
+            <div className="space-y-6">
+              {[
+                { title: 'Brand Colors', desc: 'Match your QR to your exact hex codes.', icon: Palette },
+                { title: 'Logo Integration', desc: 'Place your restaurant logo right in the center.', icon: Image },
+                { title: 'Frame Styles', desc: 'Add "Scan to View Menu" frames automatically.', icon: Frame }
+              ].map((item, i) => {
+                const Icon = item.icon;
+                return (
+                  <div key={i} className="flex gap-4 p-5 rounded-2xl bg-card border border-border/50 hover:border-primary/50 transition-colors shadow-sm group">
+                    <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center shrink-0 group-hover:bg-primary group-hover:text-white transition-colors duration-300 text-primary">
+                      <Icon className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <h4 className="font-bold text-lg mb-1">{item.title}</h4>
+                      <p className="text-muted-foreground">{item.desc}</p>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </motion.div>
         </div>
       </div>
     </section>
