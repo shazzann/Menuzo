@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import ts from 'typescript';
 
@@ -86,62 +86,65 @@ test('landing pricing adapter computes annual monthly equivalent and savings onl
   assert.equal(failedModel.pricingUnavailable, true);
 });
 
-test('landing page keeps V2 9-section main structure, zero framer-motion, zero iframes, and verified proof links', () => {
+test('landing page renders the original sections in order, with everything under the hero lazy-loaded', () => {
   const landingPageSource = readFileSync(new URL('../src/pages/LandingPage.tsx', import.meta.url), 'utf8');
+  assert.ok(landingPageSource.includes('<HeroSection headline={heroHeadline} />'), 'Hero renders eagerly and takes the SEO headline');
+  assert.ok(landingPageSource.includes("import('@/components/landing/BelowTheFold')"), 'Sections under the hero load as their own chunk');
+  for (const section of ['ProblemSolutionSection', 'FeaturesSection', 'PricingSection', 'FAQSection']) {
+    assert.ok(!landingPageSource.includes(`import { ${section} }`), `${section} must not be imported eagerly by LandingPage`);
+  }
+
+  const belowSource = readFileSync(new URL('../src/components/landing/BelowTheFold.tsx', import.meta.url), 'utf8');
   const expectedOrder = [
-    '<HeroSection',
-    '<ProofSection />',
     '<ProblemSolutionSection />',
-    '<HowItWorksSection />',
-    '<ProductShowcaseSection />',
     '<FeaturesSection />',
-    '<AudienceSection />',
+    '<UseCasesSection />',
+    '<HowItWorksSection />',
+    '<QRShowcaseSection />',
+    '<AnalyticsSection />',
     '<PricingSection />',
     '<FAQSection />',
+    '<FinalCTASection />',
   ];
   let lastIndex = -1;
   for (const tag of expectedOrder) {
-    const idx = landingPageSource.indexOf(tag);
+    const idx = belowSource.indexOf(tag);
     assert.ok(idx > lastIndex, `Expected ${tag} in order`);
     lastIndex = idx;
   }
 
-  for (const file of [
+  const contactSource = readFileSync(new URL('../src/lib/contact.ts', import.meta.url), 'utf8');
+  assert.ok(contactSource.includes('VITE_WHATSAPP_NUMBER'));
+  assert.ok(!contactSource.includes('bank_transfer_settings'));
+});
+
+test('landing page stays light: no framer-motion, no iframes, only optimized images', () => {
+  const landingFiles = [
     'src/pages/LandingPage.tsx',
+    'src/components/landing/BelowTheFold.tsx',
     'src/components/landing/Navbar.tsx',
     'src/components/landing/HeroSection.tsx',
-    'src/components/landing/ProofSection.tsx',
     'src/components/landing/ProblemSolutionSection.tsx',
-    'src/components/landing/HowItWorksSection.tsx',
-    'src/components/landing/ProductShowcaseSection.tsx',
     'src/components/landing/FeaturesSection.tsx',
-    'src/components/landing/AudienceSection.tsx',
+    'src/components/landing/UseCasesSection.tsx',
+    'src/components/landing/HowItWorksSection.tsx',
+    'src/components/landing/QRShowcaseSection.tsx',
+    'src/components/landing/AnalyticsSection.tsx',
     'src/components/landing/PricingSection.tsx',
     'src/components/landing/FAQSection.tsx',
     'src/components/landing/FinalCTASection.tsx',
     'src/components/landing/Footer.tsx',
-  ]) {
+  ];
+  for (const file of landingFiles) {
     const content = readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
-    assert.ok(!content.includes('framer-motion'), `${file} must not import framer-motion`);
-    assert.ok(!content.includes('<iframe'), `${file} must not render an iframe`);
+    assert.ok(!content.includes("from 'framer-motion'"), `${file} must not import framer-motion`);
+    assert.ok(!content.includes('<iframe'), `${file} must not embed an iframe`);
+    assert.ok(!/["'](\/[^"']*\.(png|jpe?g))["']/i.test(content), `${file} must use the optimized WebP images in /Landing/opt`);
+    for (const [, src] of content.matchAll(/["'](\/Landing\/opt\/[^"']+)["']/g)) {
+      assert.ok(existsSync(new URL(`../public${src}`, import.meta.url)), `${file} points at missing image ${src}`);
+    }
   }
 
-  const proofSource = readFileSync(new URL('../src/data/landingProof.ts', import.meta.url), 'utf8');
-  assert.ok(proofSource.includes('LANDING_PROOF_ITEMS: LandingProofItem[] = []'));
-
-  const contactSource = readFileSync(new URL('../src/lib/contact.ts', import.meta.url), 'utf8');
-  assert.ok(contactSource.includes('VITE_WHATSAPP_NUMBER'));
-  assert.ok(!contactSource.includes('bank_transfer_settings'));
-
   const heroSource = readFileSync(new URL('../src/components/landing/HeroSection.tsx', import.meta.url), 'utf8');
-  assert.ok(heroSource.includes('https://menuzo.lk/spicegardenkitchen'));
-  assert.ok(heroSource.includes('Explore live menu'));
-  assert.ok(!heroSource.includes('Open live menu'), 'Avoid duplicate external demo links inside Hero');
-  assert.ok(heroSource.includes('FoodCard'));
-  assert.ok(heroSource.includes('CategoryTabs'));
-  assert.ok(heroSource.includes('/Landing/spice-garden-kitchen-logo.webp'));
-  assert.ok(heroSource.includes('QRCodeSVG'));
-
-  const finalCtaSource = readFileSync(new URL('../src/components/landing/FinalCTASection.tsx', import.meta.url), 'utf8');
-  assert.ok(finalCtaSource.includes('Explore Menuzo'));
+  assert.ok(!heroSource.includes('View Demo') && !heroSource.includes('Try Live Demo'), 'Hero has no demo block');
 });
