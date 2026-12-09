@@ -1,137 +1,108 @@
-import type { MouseEvent } from 'react';
+import { Facebook, Instagram, Linkedin, Globe } from 'lucide-react';
 import { useApp } from '@/store';
-import type { View } from '@/types';
-import { getPublicEmailUrl, getPublicWhatsAppUrl } from '@/lib/contact';
 
 export function Footer() {
   const { dispatch } = useApp();
 
-  const supportHref =
-    getPublicWhatsAppUrl('Hello Menuzo, I would like to get in touch regarding Menuzo.') ||
-    getPublicEmailUrl('Menuzo Support Enquiry');
-
-  const handleNavigate = (view: View) => {
+  const handleNavigate = (view: 'terms' | 'privacy' | 'contact' | 'about') => {
     dispatch({ type: 'SET_VIEW', payload: view });
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const handleSectionLink = (e: MouseEvent<HTMLAnchorElement>, selector: string) => {
-    e.preventDefault();
-    const scrollToSection = () => {
-      if (selector === '#home') {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-        return;
-      }
-      const el = document.querySelector(selector);
-      if (el) {
-        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }
-    };
-    scrollToSection();
-  };
-
   return (
-    <footer className="bg-card border-t border-border py-12 text-foreground">
-      <div className="landing-container">
-        <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-8 pb-8 border-b border-border">
-          <div className="max-w-sm">
-            <img
-              src="/logo/logo-light-sm.webp"
-              alt="Menuzo"
-              width={240}
-              height={120}
-              className="h-7 w-auto mb-3 dark:hidden"
-              loading="lazy"
-            />
-            <img
-              src="/logo/logo-dark-sm.webp"
-              alt="Menuzo"
-              width={240}
-              height={120}
-              className="h-7 w-auto mb-3 hidden dark:block"
-              loading="lazy"
-            />
-            <p className="text-sm text-muted-foreground leading-relaxed">
-              Digital QR menu management for cafés, restaurants, and food businesses. Update prices and sold-out dishes anytime.
+    <footer className="py-16 px-4 border-t border-border/50 bg-card/50">
+      <div className="max-w-6xl mx-auto">
+        <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-8 mb-12">
+          <div className="col-span-2 lg:col-span-2">
+            {/* Light Mode Logo */}
+            <img loading="lazy" decoding="async" src="/Landing/opt/logo-light.webp" alt="Menuzo" width="320" height="160" className="h-8 w-auto mb-6 dark:hidden" />
+            {/* Dark Mode Logo */}
+            <img loading="lazy" decoding="async" src="/Landing/opt/logo-dark.webp" alt="Menuzo" width="320" height="160" className="h-8 w-auto mb-6 hidden dark:block" />
+            <p className="text-muted-foreground mb-6 max-w-sm">
+              The modern way to build, manage, and share your restaurant's digital menu. Loved by chefs, owners, and customers alike.
             </p>
+            <div className="flex items-center gap-4">
+              <a href="#" className="w-10 h-10 rounded-full bg-muted flex items-center justify-center text-muted-foreground hover:bg-primary/10 hover:text-primary transition-colors">
+                <Facebook className="w-5 h-5" />
+              </a>
+              <a href="#" className="w-10 h-10 rounded-full bg-muted flex items-center justify-center text-muted-foreground hover:bg-primary/10 hover:text-primary transition-colors">
+                <Instagram className="w-5 h-5" />
+              </a>
+              <a href="#" className="w-10 h-10 rounded-full bg-muted flex items-center justify-center text-muted-foreground hover:bg-primary/10 hover:text-primary transition-colors">
+                <Linkedin className="w-5 h-5" />
+              </a>
+            </div>
           </div>
-
-          <nav
-            aria-label="Footer navigation"
-            className="flex flex-wrap gap-x-6 gap-y-1 text-sm font-medium text-muted-foreground"
-          >
-            <a
-              href="#product"
-              onClick={(e) => handleSectionLink(e, '#product')}
-              className="inline-flex items-center min-h-[44px] sm:min-h-0 hover:text-[#C2530A] dark:hover:text-primary transition-colors"
-            >
-              Product
-            </a>
-            <a
-              href="#features"
-              onClick={(e) => handleSectionLink(e, '#features')}
-              className="inline-flex items-center min-h-[44px] sm:min-h-0 hover:text-[#C2530A] dark:hover:text-primary transition-colors"
-            >
-              Features
-            </a>
-            <a
-              href="#pricing"
-              onClick={(e) => handleSectionLink(e, '#pricing')}
-              className="inline-flex items-center min-h-[44px] sm:min-h-0 hover:text-[#C2530A] dark:hover:text-primary transition-colors"
-            >
-              Pricing
-            </a>
-            <a
-              href="#faq"
-              onClick={(e) => handleSectionLink(e, '#faq')}
-              className="inline-flex items-center min-h-[44px] sm:min-h-0 hover:text-[#C2530A] dark:hover:text-primary transition-colors"
-            >
-              FAQ
-            </a>
-            <a
-              href={supportHref}
-              target={supportHref.startsWith('http') ? '_blank' : undefined}
-              rel={supportHref.startsWith('http') ? 'noopener noreferrer' : undefined}
-              className="inline-flex items-center min-h-[44px] sm:min-h-0 hover:text-[#C2530A] dark:hover:text-primary transition-colors text-left"
-            >
-              Support
-            </a>
-            <a
-              href="/about"
-              onClick={(e) => {
-                e.preventDefault();
-                handleNavigate('about');
-              }}
-              className="inline-flex items-center min-h-[44px] sm:min-h-0 hover:text-[#C2530A] dark:hover:text-primary transition-colors text-left"
-            >
-              About Us
-            </a>
-          </nav>
+          
+          <div>
+            <h4 className="font-semibold mb-4">Product</h4>
+            <ul className="space-y-3 text-sm text-muted-foreground">
+              <li><a href="#features" className="hover:text-primary transition-colors">Features</a></li>
+              <li><a href="#how-it-works" className="hover:text-primary transition-colors">How It Works</a></li>
+              <li><a href="#pricing" className="hover:text-primary transition-colors">Pricing</a></li>
+              <li><a href="#faq" className="hover:text-primary transition-colors">FAQ</a></li>
+            </ul>
+          </div>
+          
+          <div>
+            <h4 className="font-semibold mb-4">Resources</h4>
+            <ul className="space-y-3 text-sm text-muted-foreground">
+              <li><a href="#faq" className="hover:text-primary transition-colors">Help Center</a></li>
+              <li><a href="/qr-menu" className="hover:text-primary transition-colors">QR Menus</a></li>
+              <li><a href="/digital-menu" className="hover:text-primary transition-colors">Digital Menus</a></li>
+              <li><a href="/restaurant-menu" className="hover:text-primary transition-colors">Restaurant Guide</a></li>
+            </ul>
+          </div>
+          
+          <div>
+            <h4 className="font-semibold mb-4">Company</h4>
+            <ul className="space-y-3 text-sm text-muted-foreground">
+              <li>
+                <button 
+                  type="button" 
+                  onClick={() => handleNavigate('about')}
+                  className="hover:text-primary transition-colors text-left"
+                >
+                  About Us
+                </button>
+              </li>
+              <li>
+                <button 
+                  type="button" 
+                  onClick={() => handleNavigate('contact')}
+                  className="hover:text-primary transition-colors text-left"
+                >
+                  Contact
+                </button>
+              </li>
+              <li><a href="/brand-book" className="hover:text-primary transition-colors">Brand Book</a></li>
+            </ul>
+          </div>
         </div>
-
-        <div className="pt-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs sm:text-sm text-muted-foreground">
-          <p>© {new Date().getFullYear()} Menuzo. Sri Lanka (LKR). All rights reserved.</p>
+        
+        <div className="pt-8 border-t border-border/50 flex flex-col md:flex-row items-center justify-between gap-4 text-sm text-muted-foreground">
+          <p>
+            © {new Date().getFullYear()} Menuzo. All rights reserved.
+          </p>
           <div className="flex flex-wrap items-center gap-6">
-            <a
-              href="/privacy"
-              onClick={(e) => {
-                e.preventDefault();
-                handleNavigate('privacy');
-              }}
-              className="inline-flex items-center min-h-[44px] sm:min-h-0 hover:text-[#C2530A] dark:hover:text-primary transition-colors"
-            >
-              Privacy Policy
-            </a>
-            <a
-              href="/terms"
-              onClick={(e) => {
-                e.preventDefault();
-                handleNavigate('terms');
-              }}
-              className="inline-flex items-center min-h-[44px] sm:min-h-0 hover:text-[#C2530A] dark:hover:text-primary transition-colors"
+            <button 
+              type="button" 
+              onClick={() => handleNavigate('terms')}
+              className="hover:text-primary transition-colors"
             >
               Terms & Conditions
-            </a>
+            </button>
+            <button 
+              type="button" 
+              onClick={() => handleNavigate('privacy')}
+              className="hover:text-primary transition-colors"
+            >
+              Privacy Policy
+            </button>
+            <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+              <Globe className="w-3.5 h-3.5" />
+              Sri Lanka (LKR)
+            </span>
           </div>
         </div>
       </div>

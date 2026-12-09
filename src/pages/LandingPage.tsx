@@ -1,15 +1,13 @@
-import '@/components/landing/landing.css';
+import { lazy, Suspense } from 'react';
 import { Navbar } from '@/components/landing/Navbar';
 import { HeroSection } from '@/components/landing/HeroSection';
-import { ProofSection } from '@/components/landing/ProofSection';
-import { ProblemSolutionSection } from '@/components/landing/ProblemSolutionSection';
-import { HowItWorksSection } from '@/components/landing/HowItWorksSection';
-import { ProductShowcaseSection } from '@/components/landing/ProductShowcaseSection';
-import { FeaturesSection } from '@/components/landing/FeaturesSection';
-import { AudienceSection } from '@/components/landing/AudienceSection';
-import { PricingSection } from '@/components/landing/PricingSection';
-import { FAQSection } from '@/components/landing/FAQSection';
-import { Footer } from '@/components/landing/Footer';
+
+// Everything below the hero loads as a separate chunk, so the first paint only
+// waits for the navbar and hero. The chunk starts downloading as soon as this
+// module runs, so it is usually ready before anyone scrolls.
+const sections = import('@/components/landing/BelowTheFold');
+const BelowTheFold = lazy(() => sections.then(m => ({ default: m.BelowTheFold })));
+const Footer = lazy(() => sections.then(m => ({ default: m.Footer })));
 
 export interface LandingPageProps {
   heroHeadline?: string;
@@ -17,20 +15,17 @@ export interface LandingPageProps {
 
 export function LandingPage({ heroHeadline }: LandingPageProps = {}) {
   return (
-    <div className="landing min-h-screen bg-background text-foreground flex flex-col selection:bg-primary/20 selection:text-primary">
+    <div className="min-h-screen bg-background text-foreground selection:bg-primary/30 selection:text-primary">
       <Navbar />
-      <main id="main-content" className="flex-1">
+      <main className="relative">
         <HeroSection headline={heroHeadline} />
-        <ProofSection />
-        <ProblemSolutionSection />
-        <HowItWorksSection />
-        <ProductShowcaseSection />
-        <FeaturesSection />
-        <AudienceSection />
-        <PricingSection />
-        <FAQSection />
+        <Suspense fallback={<div className="min-h-screen" aria-hidden="true" />}>
+          <BelowTheFold />
+        </Suspense>
       </main>
-      <Footer />
+      <Suspense fallback={null}>
+        <Footer />
+      </Suspense>
     </div>
   );
 }
