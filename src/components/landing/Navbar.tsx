@@ -58,7 +58,7 @@ export function Navbar() {
 
   return (
     <>
-      <nav className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${isScrolled ? 'bg-background/80 backdrop-blur-lg border-b border-border py-2' : 'bg-transparent py-4'}`}>
+      <nav className={`fixed top-0 left-0 right-0 z-50 h-16 flex items-center border-b transition-colors duration-200 ${isScrolled ? 'bg-background/90 backdrop-blur-md border-border' : 'bg-transparent border-transparent'}`}>
         <div className="relative flex items-center justify-between px-4 max-w-7xl mx-auto w-full">
           <div className="flex items-center z-10">
             {/* Light Mode Logo */}
@@ -83,13 +83,13 @@ export function Navbar() {
           
           {/* Desktop Navigation - Truly Centered */}
           <div className="hidden md:flex items-center absolute left-1/2 -translate-x-1/2">
-            <div className="flex items-center gap-6 lg:gap-8 text-sm font-medium text-muted-foreground">
+            <div className="flex items-center gap-8 text-sm text-muted-foreground">
               {navLinks.map((link) => (
                 <a 
                   key={link.name}
                   href={link.href}
                   onClick={(e) => handleNavClick(e, link.href)}
-                  className="hover:text-primary transition-colors whitespace-nowrap"
+                  className="hover:text-foreground transition-colors whitespace-nowrap"
                 >
                   {link.name}
                 </a>
@@ -101,16 +101,16 @@ export function Navbar() {
             <ThemeToggle />
 
             {state.authChecking && !state.user ? (
-              <div className="h-9 w-40 rounded-[14px] bg-muted/60 animate-pulse" aria-label="Checking sign-in" />
+              <div className="h-9 w-40 rounded-[10px] bg-muted" aria-label="Checking sign-in" />
             ) : state.user ? (
               <>
               <SwitchAccountButton />
               <Button
                 size="sm"
                 onClick={() => dispatch({ type: 'SET_VIEW', payload: 'user-dashboard' })}
-                className="bg-primary text-primary-foreground hover:bg-primary/90 rounded-[14px] font-semibold px-5 shadow-lg shadow-primary/20 gap-2"
+                className="h-9 bg-primary text-primary-foreground hover:bg-primary/90 rounded-[10px] font-medium px-4 gap-2"
               >
-                <LayoutDashboard className="w-4 h-4" />
+                <LayoutDashboard className="w-4 h-4" strokeWidth={1.5} />
                 Dashboard
               </Button>
               </>
@@ -120,16 +120,16 @@ export function Navbar() {
                   variant="ghost"
                   size="sm"
                   onClick={() => dispatch({ type: 'SET_VIEW', payload: 'login' })}
-                  className="font-medium"
+                  className="h-9 font-normal text-muted-foreground hover:text-foreground hover:bg-transparent"
                 >
                   Log in
                 </Button>
                 <Button
                   size="sm"
                   onClick={() => dispatch({ type: 'SET_VIEW', payload: 'signup' })}
-                  className="bg-primary text-primary-foreground hover:bg-primary/90 rounded-[14px] font-semibold px-5 shadow-lg shadow-primary/20"
+                  className="h-9 bg-primary text-primary-foreground hover:bg-primary/90 rounded-[10px] font-medium px-4"
                 >
-                  Start Free
+                  Start free
                 </Button>
               </>
             )}
@@ -140,9 +140,10 @@ export function Navbar() {
             <ThemeToggle />
             <button 
               className="p-2 text-foreground"
+              aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'}
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
             >
-              {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+              {mobileMenuOpen ? <X className="w-5 h-5" strokeWidth={1.5} /> : <Menu className="w-5 h-5" strokeWidth={1.5} />}
             </button>
           </div>
         </div>
@@ -152,28 +153,28 @@ export function Navbar() {
       <AnimatePresence>
         {mobileMenuOpen && (
           <motion.div
-            initial={{ opacity: 0, y: -20 }}
+            initial={{ opacity: 0, y: -8 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -20 }}
             transition={{ duration: 0.2 }}
-            className="fixed inset-0 z-40 bg-background/95 backdrop-blur-xl md:hidden pt-24 px-6 pb-6 flex flex-col"
+            className="fixed inset-0 z-40 bg-background md:hidden pt-20 px-6 pb-6 flex flex-col"
           >
-            <div className="flex flex-col gap-6 text-lg font-medium">
+            <div className="flex flex-col text-lg">
               {navLinks.map((link) => (
                 <a 
                   key={link.name}
                   href={link.href}
                   onClick={(e) => handleNavClick(e, link.href)}
-                  className="text-foreground hover:text-primary transition-colors py-2 border-b border-border/50"
+                  className="text-foreground hover:text-foreground/70 transition-colors py-3 border-b border-border"
                 >
                   {link.name}
                 </a>
               ))}
             </div>
             
-            <div className="mt-auto flex flex-col gap-4 pt-6 border-t border-border/50">
+            <div className="mt-auto flex flex-col gap-3">
               {state.authChecking && !state.user ? (
-                <div className="h-11 w-full rounded-[14px] bg-muted/60 animate-pulse" aria-label="Checking sign-in" />
+                <div className="h-11 w-full rounded-[10px] bg-muted" aria-label="Checking sign-in" />
               ) : state.user ? (
                 <>
                 <p className="text-sm text-muted-foreground break-all">{state.user.email}</p>
@@ -184,9 +185,9 @@ export function Navbar() {
                     setMobileMenuOpen(false);
                     dispatch({ type: 'SET_VIEW', payload: 'user-dashboard' });
                   }}
-                  className="bg-primary text-primary-foreground hover:bg-primary/90 rounded-[14px] font-semibold shadow-lg shadow-primary/20 gap-2 w-full"
+                  className="h-12 bg-primary text-primary-foreground hover:bg-primary/90 rounded-[10px] font-medium gap-2 w-full"
                 >
-                  <LayoutDashboard className="w-4 h-4" />
+                  <LayoutDashboard className="w-4 h-4" strokeWidth={1.5} />
                   Go to Dashboard
                 </Button>
                 </>
@@ -199,7 +200,7 @@ export function Navbar() {
                       setMobileMenuOpen(false);
                       dispatch({ type: 'SET_VIEW', payload: 'login' });
                     }}
-                    className="rounded-[14px] font-semibold"
+                    className="h-12 rounded-[10px] font-medium"
                   >
                     Log in
                   </Button>
@@ -209,7 +210,7 @@ export function Navbar() {
                       setMobileMenuOpen(false);
                       dispatch({ type: 'SET_VIEW', payload: 'signup' });
                     }}
-                    className="bg-primary text-primary-foreground hover:bg-primary/90 rounded-[14px] font-semibold shadow-lg shadow-primary/20"
+                    className="h-12 bg-primary text-primary-foreground hover:bg-primary/90 rounded-[10px] font-medium"
                   >
                     Start for free
                   </Button>

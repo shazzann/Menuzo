@@ -1,137 +1,79 @@
-import { motion } from './lite-motion';
 import { ArrowRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { motion } from './lite-motion';
+import { SectionHeader } from './SectionHeader';
+
+const STEPS = [
+  {
+    step: '01',
+    title: 'Pick your look',
+    description: 'Start from a ready-made layout, then set the colors, fonts and logo to match your place.',
+    image: '/Landing/opt/mobile13.webp',
+  },
+  {
+    step: '02',
+    title: 'Add your menu',
+    description: 'Upload photos, set up categories and add options like sizes or dietary tags.',
+    image: '/Landing/opt/mobile7.webp',
+  },
+  {
+    step: '03',
+    title: 'Put the QR on your tables',
+    description: 'Download a QR code for your tables. Guests scan it and open your menu in their browser, with no app to install.',
+    image: '/Landing/opt/mobile14.webp',
+  },
+];
 
 export function HowItWorksSection() {
-  const steps = [
-    {
-      step: '01',
-      title: 'Pick your vibe.',
-      description: 'Start with a beautifully designed modern layout. Customize colors, fonts, and branding to perfectly match your restaurant\'s aesthetic.',
-      image: '/Landing/opt/mobile13.webp'
-    },
-    {
-      step: '02',
-      title: 'Add your menu.',
-      description: 'Upload mouth-watering photos, set up categories, and add customization options like sizes or dietary tags in just a few clicks.',
-      image: '/Landing/opt/mobile7.webp'
-    },
-    {
-      step: '03',
-      title: 'Go live instantly.',
-      description: 'Generate high-quality QR codes for your tables. Guests scan the QR code and view your digital menu in their browser—no app required.',
-      image: '/Landing/opt/mobile14.webp'
-    },
-  ];
-
   return (
-    <section id="how-it-works" className="py-12 md:py-20 lg:py-24 px-4 bg-background relative overflow-hidden">
-      {/* Decorative Blur Backgrounds */}
-      <div className="absolute top-40 right-[-20%] w-[600px] h-[600px] bg-primary/5 rounded-full blur-[120px] -z-10 pointer-events-none" />
-      <div className="absolute bottom-40 left-[-20%] w-[600px] h-[600px] bg-blue-500/5 rounded-full blur-[120px] -z-10 pointer-events-none" />
-
-      <div className="max-w-7xl mx-auto">
-
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: "-100px" }}
-          transition={{ duration: 0.6 }}
-          className="text-center mb-10 md:mb-16"
-        >
-          <span className="inline-block px-4 py-1.5 rounded-full bg-primary/10 text-primary text-sm font-bold uppercase tracking-widest mb-4">
-            How It Works
-          </span>
-          <h2 className="text-4xl md:text-6xl font-bold tracking-tight mb-6">
-            From signup to a live digital menu.
-          </h2>
-          <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
-            We've stripped away the complexity. Launching a world-class digital menu has never been easier.
-          </p>
-        </motion.div>
+    <section id="how-it-works" className="py-12 md:py-20 lg:py-24 px-4">
+      <div className="max-w-6xl mx-auto">
+        <SectionHeader label="How it works" title="From signup to a live menu in three steps" className="mb-10 md:mb-16" />
 
         <div className="space-y-16 md:space-y-24">
-          {steps.map((item, index) => {
+          {STEPS.map((item, index) => {
             const isEven = index % 2 === 0;
             return (
-              <div
-                key={index}
-                className={`flex flex-col gap-12 lg:gap-20 items-center ${isEven ? 'lg:flex-row' : 'lg:flex-row-reverse'}`}
+              <motion.div
+                key={item.step}
+                initial={{ opacity: 0, y: 8 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, margin: '-80px' }}
+                transition={{ duration: 0.4 }}
+                className={`flex flex-col gap-8 lg:gap-20 items-center ${isEven ? 'lg:flex-row' : 'lg:flex-row-reverse'}`}
               >
+                <div className="w-full lg:w-1/2 text-center lg:text-left">
+                  <p className="font-mono text-sm tabular-nums text-muted-foreground mb-3">{item.step}</p>
+                  <h3 className="text-2xl md:text-4xl leading-[1.15] font-medium tracking-[-0.02em] mb-4">{item.title}</h3>
+                  <p className="text-lg leading-relaxed text-muted-foreground max-w-md mx-auto lg:mx-0">{item.description}</p>
 
-                {/* Text Content */}
-                <motion.div
-                  initial={{ opacity: 0, x: isEven ? -40 : 40 }}
-                  whileInView={{ opacity: 1, x: 0 }}
-                  viewport={{ once: true, margin: "-100px" }}
-                  transition={{ duration: 0.7, ease: "easeOut" }}
-                  className="w-full lg:w-1/2 flex flex-col justify-center text-center lg:text-left"
-                >
-                  <div className="flex items-center justify-center lg:justify-start gap-4 mb-6">
-                    <span className="text-5xl md:text-7xl font-black text-zinc-300 dark:text-zinc-800/80">
-                      {item.step}
-                    </span>
-                  </div>
-
-                  <h3 className="text-3xl md:text-4xl font-bold mb-6 tracking-tight">
-                    {item.title}
-                  </h3>
-
-                  <p className="text-lg md:text-xl text-muted-foreground leading-relaxed">
-                    {item.description}
-                  </p>
-
-                  {/* Optional CTA if last step */}
-                  {index === 2 && (
-                    <div className="mt-10">
-                      <Link
-                        to="/signup"
-                        className="inline-flex items-center gap-2 px-8 py-4 bg-primary text-[#12261F] font-semibold rounded-full hover:bg-primary/90 transition-all hover:gap-3 hover:shadow-xl hover:shadow-primary/20"
-                      >
-                        Create your menu now <ArrowRight className="w-5 h-5" />
-                      </Link>
-                    </div>
+                  {index === STEPS.length - 1 && (
+                    <Link
+                      to="/signup"
+                      className="mt-8 inline-flex items-center gap-2 h-12 px-6 rounded-[10px] bg-primary text-primary-foreground font-medium hover:bg-primary/90 active:scale-[0.98] transition-[background-color,transform] duration-150"
+                    >
+                      Create your menu <ArrowRight className="w-[18px] h-[18px]" strokeWidth={1.5} />
+                    </Link>
                   )}
-                </motion.div>
+                </div>
 
-                {/* Image Showcase */}
-                <motion.div
-                  initial={{ opacity: 0, scale: 0.95 }}
-                  whileInView={{ opacity: 1, scale: 1 }}
-                  viewport={{ once: true, margin: "-100px" }}
-                  transition={{ duration: 0.7, ease: "easeOut", delay: 0.2 }}
-                  className="w-full lg:w-1/2 flex justify-center mt-8 lg:mt-0"
-                >
-                  <div className="relative p-2.5 sm:p-3 rounded-[2.25rem] sm:rounded-[2.5rem] border border-neutral-800/80 bg-[#121316] shadow-2xl shrink-0">
-                    {/* Screen content with exact aspect ratio */}
-                    <div className="w-[240px] sm:w-[260px] lg:w-[280px] aspect-[1179/2556] rounded-[1.5rem] sm:rounded-[1.8rem] overflow-hidden relative z-0 bg-black">
-                      {/* Fallback pattern */}
-                      <div className="absolute inset-0 flex flex-col items-center justify-center text-zinc-400 bg-zinc-100 dark:bg-zinc-900 -z-10 text-center px-4">
-                        <span className="font-medium text-sm">Step {item.step} Screenshot</span>
-                      </div>
-
+                <div className="w-full lg:w-1/2 flex justify-center">
+                  <div className="p-2 rounded-[28px] bg-[#1a1816] shadow-[0_8px_24px_rgba(0,0,0,0.08)] shrink-0">
+                    <div className="w-[240px] sm:w-[260px] lg:w-[280px] aspect-[1179/2556] rounded-[20px] overflow-hidden bg-black">
                       <img
                         loading="lazy"
                         decoding="async"
                         src={item.image}
                         alt={item.title}
-                        className="w-full h-full object-cover block relative z-0 select-none pointer-events-none"
-                        onError={(e) => {
-                          (e.target as HTMLImageElement).style.opacity = '0';
-                        }}
-                        onLoad={(e) => {
-                          (e.target as HTMLImageElement).style.opacity = '1';
-                        }}
+                        className="w-full h-full object-cover block select-none pointer-events-none"
                       />
                     </div>
                   </div>
-                </motion.div>
-
-              </div>
+                </div>
+              </motion.div>
             );
           })}
         </div>
-
       </div>
     </section>
   );

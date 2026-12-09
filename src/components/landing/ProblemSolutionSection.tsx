@@ -1,250 +1,128 @@
+import { ArrowDown, ArrowRight, BarChart3, BookOpen, Check, Palette, Smartphone, Zap } from 'lucide-react';
 import { motion } from './lite-motion';
-import { ArrowRight, Sparkles, Zap, TrendingUp, Paintbrush, ArrowDown, Smartphone, AlertCircle, Ban } from 'lucide-react';
+import { SectionHeader } from './SectionHeader';
+
+// A printed menu, as it looks a week after printing. The struck-through line is
+// the page's signature detail: a dish that sold out and could not be updated.
+const PRINTED = [
+  { name: 'Chicken kottu', price: 'Rs. 1,200' },
+  { name: 'Egg biryani', price: 'Rs. 1,350', soldOut: true },
+  { name: 'Seafood fried rice', price: 'Rs. 1,800' },
+];
+
+const PRINTED_PROBLEMS = ['Gets dirty', 'Prices go out of date', 'Every change means a reprint'];
+
+const MENUZO_POINTS = [
+  { icon: Zap, label: 'Changes show on the next scan' },
+  { icon: BarChart3, label: 'See how many people open it' },
+  { icon: Palette, label: 'Your colors and logo' },
+];
+
+const SWAPS = [
+  ['Reprint menus', 'Update instantly'],
+  ['Replace table cards', 'Change it from your phone'],
+  ['Hide sold-out dishes by hand', 'Mark them sold out in the dashboard'],
+  ['Guess what guests want', 'See what guests open'],
+];
+
+const reveal = {
+  initial: { opacity: 0, y: 8 },
+  whileInView: { opacity: 1, y: 0 },
+  viewport: { once: true, margin: '-80px' },
+  transition: { duration: 0.4 },
+};
 
 export function ProblemSolutionSection() {
-
   return (
-    <section className="py-12 md:py-20 lg:py-24 px-4 bg-background relative overflow-hidden selection:bg-primary/30">
-      {/* Background Grid & Glows */}
-      <div className="absolute inset-0 bg-[radial-gradient(#ffffff15_1px,transparent_1px)] bg-[length:24px_24px] [mask-image:linear-gradient(to_bottom,transparent,black_10%,black_90%,transparent)] pointer-events-none" />
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-primary/20 rounded-full blur-[120px] pointer-events-none opacity-50" />
-      
-      <div className="max-w-7xl mx-auto relative z-10">
-        
-        {/* Header Area */}
-        <div className="flex flex-col items-center text-center mb-12 md:mb-20">
-          <motion.div 
-            initial={{ opacity: 0, scale: 0.8 }}
-            whileInView={{ opacity: 1, scale: 1 }}
-            viewport={{ once: true }}
-            className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-primary/10 border border-primary/20 text-primary text-sm font-bold uppercase tracking-widest mb-8 backdrop-blur-md"
-          >
-            <Sparkles className="w-4 h-4" /> WHY MENUZO
-          </motion.div>
-          
-          <motion.h2 
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ delay: 0.1 }}
-            className="text-4xl md:text-6xl lg:text-7xl font-bold tracking-tight mb-8 max-w-5xl leading-tight"
-          >
-            Your Menu Should Do More Than <br className="hidden md:block" />
-            <span className="relative inline-block mt-2 md:mt-0">
-              <span className="relative z-10 text-transparent bg-clip-text bg-gradient-to-r from-primary via-orange-400 to-yellow-400">
-                Just Display Food.
-              </span>
-              <span className="absolute -bottom-2 left-0 w-full h-3 bg-primary/20 blur-sm rounded-full" />
-            </span>
-          </motion.h2>
-          
-          <motion.p 
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ delay: 0.2 }}
-            className="text-xl md:text-2xl text-muted-foreground max-w-3xl leading-relaxed"
-          >
-            Transform your restaurant menu into a smart digital experience that updates, engages, and grows with your business.
-          </motion.p>
-        </div>
+    <section className="py-12 md:py-20 lg:py-24 px-4">
+      <div className="max-w-6xl mx-auto">
+        <SectionHeader label="Why Menuzo" title="A printed menu is wrong the day a price changes" className="mb-12 md:mb-16">
+          With Menuzo you change a price or mark a dish sold out from your dashboard, and every table sees it on the next scan
+        </SectionHeader>
 
-        {/* Transformation Scene */}
-        <div className="flex flex-col xl:flex-row items-center justify-center gap-12 xl:gap-8 mb-16 md:mb-24 relative">
-          
-          {/* Background Connection Path (Desktop only) */}
-          <div className="hidden xl:block absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-1/3 h-1 bg-gradient-to-r from-transparent via-primary/50 to-transparent opacity-50 z-0" />
-
-          {/* Left Card: Traditional Menu */}
-          <motion.div 
-            initial={{ opacity: 0, x: -50, rotate: 0 }}
-            whileInView={{ opacity: 1, x: 0, rotate: -2 }}
-            viewport={{ once: true, margin: "-100px" }}
-            whileHover={{ rotate: 0, scale: 1.02 }}
-            transition={{ duration: 0.5, type: "spring" }}
-            className="relative w-full max-w-md bg-white/80 dark:bg-zinc-900/80 backdrop-blur-xl border border-border/50 dark:border-zinc-800 rounded-[2rem] p-8 shadow-2xl z-10 group"
-          >
-            <div className="absolute inset-0 bg-noise opacity-[0.03] rounded-[2rem] pointer-events-none" />
-            
-            <div className="flex items-center gap-4 mb-8 pb-6 border-b border-border/50 dark:border-zinc-800">
-              <div className="w-12 h-12 rounded-xl bg-muted dark:bg-zinc-800 flex items-center justify-center text-2xl shadow-inner">
-                📖
-              </div>
-              <div>
-                <h3 className="text-xl font-bold text-foreground dark:text-zinc-100">Traditional Menu</h3>
-                <p className="text-xs text-muted-foreground dark:text-zinc-500 uppercase tracking-wider font-semibold">Static & Limited</p>
-              </div>
+        <div className="flex flex-col lg:flex-row items-center lg:items-stretch justify-center gap-6 lg:gap-8 mb-12 md:mb-16">
+          {/* Printed menu */}
+          <motion.div {...reveal} className="w-full max-w-md rounded-2xl border border-border bg-card p-6 md:p-8 flex flex-col">
+            <div className="flex items-center gap-3 mb-6">
+              <BookOpen className="w-[18px] h-[18px] text-muted-foreground" strokeWidth={1.5} />
+              <h3 className="text-lg font-medium">Printed menu</h3>
             </div>
-            
-            {/* Paper Mockup */}
-            <div className="bg-[#f4f4f5] rounded-lg p-6 shadow-inner font-serif relative overflow-hidden transform-gpu">
-              {/* Coffee stain effect */}
-              <div className="absolute -top-4 -right-4 w-24 h-24 rounded-full border-[3px] border-[#d4d4d8] opacity-40 blur-[1px]" />
-              
-              <h4 className="text-xl font-bold text-zinc-800 uppercase tracking-widest text-center border-b-2 border-zinc-300 pb-4 mb-5">Menu</h4>
-              
-              <div className="space-y-4 opacity-70">
-                <div className="flex justify-between items-baseline">
-                  <span className="font-bold text-zinc-800">Chicken Burger</span>
-                  <span className="text-zinc-500">..... $12</span>
-                </div>
-                <div className="flex justify-between items-baseline relative">
-                  <span className="font-bold text-zinc-800">Beef Steak</span>
-                  <span className="text-zinc-500">..... $25</span>
-                  {/* Out of stock scribble */}
-                  <div className="absolute top-1/2 left-0 w-full h-[2px] bg-red-500 -rotate-2" />
-                </div>
-                <div className="flex justify-between items-baseline">
-                  <span className="font-bold text-zinc-800">Special Rice</span>
-                  <span className="text-zinc-500">..... $10</span>
-                </div>
+
+            <div className="rounded-xl bg-[#f3eee4] text-[#2a241c] p-6 font-serif mb-6">
+              <p className="text-center text-sm tracking-[0.2em] border-b border-[#2a241c]/15 pb-3 mb-4">MENU</p>
+              <div className="space-y-3">
+                {PRINTED.map(item => (
+                  <div key={item.name} className="relative flex items-baseline gap-2 text-[15px]">
+                    <span className={item.soldOut ? 'opacity-50' : ''}>{item.name}</span>
+                    <span className="flex-1 border-b border-dotted border-[#2a241c]/30 translate-y-[-4px]" />
+                    <span className={`font-mono text-[13px] tabular-nums ${item.soldOut ? 'opacity-50' : ''}`}>{item.price}</span>
+                    {item.soldOut && (
+                      <span className="absolute left-0 right-0 top-1/2 h-px bg-[#c2410c] -rotate-1" aria-label="Sold out" />
+                    )}
+                  </div>
+                ))}
               </div>
             </div>
 
-            {/* Floating Problem Tags */}
-            <motion.div animate={{ y: [0, -4, 0] }} transition={{ duration: 3, repeat: Infinity }} className="absolute -left-6 top-32 bg-white dark:bg-zinc-950 border border-red-200 dark:border-red-900/50 text-red-500 dark:text-red-400 text-xs font-bold px-3 py-2 rounded-lg shadow-xl flex items-center gap-2 z-20">
-              <AlertCircle className="w-3.5 h-3.5" /> Gets dirty
-            </motion.div>
-            <motion.div animate={{ y: [0, 4, 0] }} transition={{ duration: 4, repeat: Infinity, delay: 0.5 }} className="absolute -right-6 top-48 bg-white dark:bg-zinc-950 border border-red-200 dark:border-red-900/50 text-red-500 dark:text-red-400 text-xs font-bold px-3 py-2 rounded-lg shadow-xl flex items-center gap-2 z-20">
-              <Ban className="w-3.5 h-3.5" /> Outdated items
-            </motion.div>
-            <motion.div animate={{ y: [0, -3, 0] }} transition={{ duration: 3.5, repeat: Infinity, delay: 1 }} className="absolute -left-2 bottom-8 bg-white dark:bg-zinc-950 border border-red-200 dark:border-red-900/50 text-red-500 dark:text-red-400 text-xs font-bold px-3 py-2 rounded-lg shadow-xl flex items-center gap-2 z-20">
-              💸 Expensive updates
-            </motion.div>
+            <ul className="mt-auto space-y-2 text-sm text-muted-foreground">
+              {PRINTED_PROBLEMS.map(p => (
+                <li key={p} className="flex items-center gap-2">
+                  <span className="w-1.5 h-1.5 rounded-full bg-muted-foreground/50" />
+                  {p}
+                </li>
+              ))}
+            </ul>
           </motion.div>
 
-          {/* Center Animated Connection */}
-          <div className="flex xl:flex-col items-center justify-center gap-4 xl:w-24 py-4 xl:py-0 relative z-20">
-            <motion.div 
-              initial={{ opacity: 0, scale: 0.5 }}
-              whileInView={{ opacity: 1, scale: 1 }}
-              viewport={{ once: true }}
-              className="hidden xl:flex flex-col items-center gap-4"
-            >
-               <motion.div 
-                 animate={{ y: [0, 5, 0] }} 
-                 transition={{ duration: 2, repeat: Infinity }}
-                 className="w-14 h-14 rounded-full bg-primary/10 border border-primary/30 flex items-center justify-center text-primary shadow-[0_0_30px_-5px_rgba(249,115,22,0.4)] backdrop-blur-md"
-               >
-                 <ArrowRight className="w-6 h-6 rotate-90 xl:rotate-0" />
-               </motion.div>
-            </motion.div>
-            
-            <div className="xl:hidden w-14 h-14 rounded-full bg-primary/10 border border-primary/30 flex items-center justify-center text-primary shadow-lg backdrop-blur-md">
-              <ArrowDown className="w-6 h-6 animate-bounce" />
-            </div>
+          <div className="flex items-center justify-center text-muted-foreground" aria-hidden="true">
+            <ArrowDown className="w-5 h-5 lg:hidden" strokeWidth={1.5} />
+            <ArrowRight className="w-5 h-5 hidden lg:block" strokeWidth={1.5} />
           </div>
 
-          {/* Right Card: Menuzo Digital */}
-          <motion.div 
-            initial={{ opacity: 0, x: 50, rotate: 0 }}
-            whileInView={{ opacity: 1, x: 0, rotate: 2 }}
-            viewport={{ once: true, margin: "-100px" }}
-            whileHover={{ rotate: 0, scale: 1.02 }}
-            transition={{ duration: 0.5, type: "spring" }}
-            className="relative w-full max-w-md p-[2px] rounded-[2rem] z-10 group"
-          >
-            {/* Animated Gradient Border */}
-            <div className="absolute inset-0 bg-gradient-to-br from-primary via-orange-400 to-primary rounded-[2rem] opacity-70 group-hover:opacity-100 transition-opacity duration-500 blur-[2px]" />
-            <div className="absolute inset-0 bg-gradient-to-br from-primary via-orange-400 to-primary rounded-[2rem] opacity-50 group-hover:opacity-100 transition-opacity duration-500 blur-xl" />
-            
-            <div className="relative bg-zinc-50 dark:bg-black/90 backdrop-blur-2xl rounded-[2rem] p-8 shadow-2xl h-full border border-border/50 dark:border-white/10">
-              <div className="flex items-center gap-4 mb-8 pb-6 border-b border-border/50 dark:border-white/10">
-                <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-primary to-orange-600 flex items-center justify-center text-white shadow-lg">
-                  <Smartphone className="w-6 h-6" />
-                </div>
-                <div>
-                  <h3 className="text-xl font-bold text-foreground dark:text-white">Menuzo</h3>
-                  <p className="text-xs text-primary uppercase tracking-wider font-semibold">Living Digital Menu</p>
-                </div>
-              </div>
-              
-              {/* Phone Mockup UI */}
-              <div className="bg-[#090A0C] rounded-[2rem] border-4 border-zinc-800 shadow-inner relative h-[300px] overflow-hidden flex flex-col items-center pt-3">
-                {/* Notch */}
-                <div className="absolute top-3 w-16 h-1.5 bg-zinc-800 rounded-full z-10" />
-                
-                <img 
-                  loading="lazy" 
-                  decoding="async" 
-                  src="/Landing/opt/live-demo-half.webp" 
-                  alt="Menuzo Live Demo" 
-                  className="w-full h-full object-cover object-top rounded-b-[1.7rem] rounded-t-2xl mt-4"
-                />
-              </div>
-
-              {/* Floating Feature Chips */}
-              <motion.div animate={{ y: [0, -6, 0] }} transition={{ duration: 3.5, repeat: Infinity, ease: "easeInOut" }} className="absolute -right-6 top-12 bg-white/90 dark:bg-black/80 backdrop-blur-xl border border-primary/30 text-foreground dark:text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-[0_0_20px_-5px_rgba(249,115,22,0.5)] flex items-center gap-2 z-20">
-                <Zap className="w-4 h-4 text-primary"/> Instant Updates
-              </motion.div>
-              <motion.div animate={{ y: [0, 6, 0] }} transition={{ duration: 4.2, repeat: Infinity, ease: "easeInOut", delay: 0.5 }} className="absolute -left-8 top-32 bg-white/90 dark:bg-black/80 backdrop-blur-xl border border-blue-500/30 text-foreground dark:text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-[0_0_20px_-5px_rgba(59,130,246,0.5)] flex items-center gap-2 z-20">
-                <TrendingUp className="w-4 h-4 text-blue-500"/> Smart Analytics
-              </motion.div>
-              <motion.div animate={{ y: [0, -4, 0] }} transition={{ duration: 3.8, repeat: Infinity, ease: "easeInOut", delay: 1 }} className="absolute -right-2 bottom-20 bg-white/90 dark:bg-black/80 backdrop-blur-xl border border-purple-500/30 text-foreground dark:text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-[0_0_20px_-5px_rgba(168,85,247,0.5)] flex items-center gap-2 z-20">
-                <Paintbrush className="w-4 h-4 text-purple-500 dark:text-purple-400"/> Custom Branding
-              </motion.div>
+          {/* Menuzo menu */}
+          <motion.div {...reveal} className="w-full max-w-md rounded-2xl border border-border bg-card p-6 md:p-8 flex flex-col">
+            <div className="flex items-center gap-3 mb-6">
+              <Smartphone className="w-[18px] h-[18px] text-ink" strokeWidth={1.5} />
+              <h3 className="text-lg font-medium">Menuzo menu</h3>
             </div>
+
+            <div className="rounded-xl bg-[#0f0e0c] overflow-hidden h-[240px] mb-6">
+              <img
+                loading="lazy"
+                decoding="async"
+                src="/Landing/opt/live-demo-half.webp"
+                alt="A Menuzo menu for Spice Garden Kitchen"
+                className="w-full h-full object-cover object-top"
+              />
+            </div>
+
+            <ul className="mt-auto space-y-2 text-sm">
+              {MENUZO_POINTS.map(({ icon: Icon, label }) => (
+                <li key={label} className="flex items-center gap-2">
+                  <Icon className="w-4 h-4 text-muted-foreground" strokeWidth={1.5} />
+                  {label}
+                </li>
+              ))}
+            </ul>
           </motion.div>
         </div>
 
-        {/* Enhanced Bottom Comparison Strip */}
-        <motion.div 
-          initial={{ opacity: 0, y: 40 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          className="max-w-5xl mx-auto relative group"
-        >
-          <div className="absolute inset-0 bg-gradient-to-r from-primary/20 via-orange-500/10 to-primary/20 rounded-3xl blur-xl opacity-50 group-hover:opacity-100 transition-opacity duration-700" />
-          <div className="relative bg-card/90 dark:bg-zinc-900/90 backdrop-blur-xl border border-border/50 dark:border-white/10 shadow-2xl rounded-3xl p-8 md:p-12 overflow-hidden">
-            
-            {/* Background Accent */}
-            <div className="absolute -top-24 -right-24 w-48 h-48 bg-primary/20 rounded-full blur-3xl pointer-events-none" />
-
-            <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-6 md:gap-12 text-base md:text-lg lg:text-xl font-medium relative z-10">
-              <div className="text-right text-muted-foreground dark:text-zinc-500 space-y-6 md:space-y-8 font-semibold">
-                <div className="group/item relative inline-block">
-                  <span className="relative z-10">Print Again</span>
-                  <div className="absolute top-1/2 left-0 w-full h-0.5 bg-red-500/50 -translate-y-1/2 scale-x-100 group-hover/item:scale-x-110 transition-transform origin-right" />
-                </div><br/>
-                <div className="group/item relative inline-block">
-                  <span className="relative z-10">Replace Cards</span>
-                  <div className="absolute top-1/2 left-0 w-full h-0.5 bg-red-500/50 -translate-y-1/2 scale-x-100 group-hover/item:scale-x-110 transition-transform origin-right" />
-                </div><br/>
-                <div className="group/item relative inline-block">
-                  <span className="relative z-10">Hide Information</span>
-                  <div className="absolute top-1/2 left-0 w-full h-0.5 bg-red-500/50 -translate-y-1/2 scale-x-100 group-hover/item:scale-x-110 transition-transform origin-right" />
-                </div><br/>
-                <div className="group/item relative inline-block">
-                  <span className="relative z-10">Guess Customers</span>
-                  <div className="absolute top-1/2 left-0 w-full h-0.5 bg-red-500/50 -translate-y-1/2 scale-x-100 group-hover/item:scale-x-110 transition-transform origin-right" />
-                </div>
-              </div>
-              
-              <div className="flex flex-col gap-6 md:gap-8 text-primary/50 items-center">
-                <ArrowRight className="w-6 h-6" />
-                <ArrowRight className="w-6 h-6" />
-                <ArrowRight className="w-6 h-6" />
-                <ArrowRight className="w-6 h-6" />
-              </div>
-              
-              <div className="text-left font-bold space-y-6 md:space-y-8 text-foreground dark:text-zinc-100">
-                <div className="flex items-center gap-3"><div className="w-6 h-6 rounded-full bg-primary/20 flex items-center justify-center"><CheckCircle className="w-3.5 h-3.5 text-primary" /></div> Update Instantly</div>
-                <div className="flex items-center gap-3"><div className="w-6 h-6 rounded-full bg-primary/20 flex items-center justify-center"><CheckCircle className="w-3.5 h-3.5 text-primary" /></div> Change Digitally</div>
-                <div className="flex items-center gap-3"><div className="w-6 h-6 rounded-full bg-primary/20 flex items-center justify-center"><CheckCircle className="w-3.5 h-3.5 text-primary" /></div> Share Everywhere</div>
-                <div className="flex items-center gap-3"><div className="w-6 h-6 rounded-full bg-primary/20 flex items-center justify-center"><CheckCircle className="w-3.5 h-3.5 text-primary" /></div> Understand Customers</div>
-              </div>
-            </div>
-          </div>
+        {/* Before and after */}
+        <motion.div {...reveal} className="max-w-3xl mx-auto rounded-2xl border border-border bg-card px-6 py-2 md:px-8">
+          <ul className="divide-y divide-border">
+            {SWAPS.map(([before, after]) => (
+              <li key={before} className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 md:gap-6 py-4 text-sm md:text-base">
+                <span className="text-right text-muted-foreground line-through decoration-muted-foreground/40">{before}</span>
+                <ArrowRight className="w-4 h-4 text-muted-foreground" strokeWidth={1.5} aria-hidden="true" />
+                <span className="flex items-center gap-2">
+                  <Check className="w-4 h-4 text-ink shrink-0" strokeWidth={1.5} />
+                  {after}
+                </span>
+              </li>
+            ))}
+          </ul>
         </motion.div>
       </div>
     </section>
-  );
-}
-
-function CheckCircle(props: any) {
-  return (
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" {...props}>
-      <polyline points="20 6 9 17 4 12" />
-    </svg>
   );
 }
