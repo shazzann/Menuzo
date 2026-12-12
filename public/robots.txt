@@ -1,0 +1,17 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /admin-login
+Disallow: /admin-portal
+Disallow: /company-admin
+Disallow: /dashboard
+Disallow: /onboarding
+Disallow: /subscription
+Disallow: /login
+Disallow: /*/dashboard
+Disallow: /*/settings
+Disallow: /*/menupreview
+Disallow: /*/add-food
+Disallow: /*/analytics
+
+Sitemap: https://menuzo.lk/sitemap.xml

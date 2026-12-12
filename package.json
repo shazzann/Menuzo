@@ -20,6 +20,7 @@
     "test:plan-limits": "node --test tests/subscription-limits-access.test.mjs",
     "test:legal": "node --test tests/legal-terms-routes.test.mjs",
     "test:about": "node --test tests/about-page.test.mjs",
+    "test:seo": "node --test tests/seo.test.mjs",
     "preview": "vite preview"
   },
   "dependencies": {

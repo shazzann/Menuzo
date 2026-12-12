@@ -9,6 +9,8 @@ import { copyFileSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import path from 'node:path';
 import Beasties from 'beasties';
+import ts from 'typescript';
+import { applyHead, BRAND_JSON_LD, STATIC_PAGES, staticMeta } from '../api/_lib/seo.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dist = path.join(root, 'dist');
@@ -47,7 +49,20 @@ const critical = (await beasties.process(page.replace(HTML_TAG, '<html lang="en"
 if (!critical.includes(HTML_TAG)) throw new Error('Could not restore the <html> tag');
 if (!critical.includes('<style')) throw new Error('No critical CSS was inlined');
 
-writeFileSync(path.join(dist, 'index.html'), critical);
+// The landing page's search tags and structured data: the brand, and the FAQ it shows.
+const faqSource = readFileSync(path.join(root, 'src', 'content', 'landing-faqs.ts'), 'utf8');
+const faqModule = ts.transpileModule(faqSource, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText;
+const { LANDING_FAQS } = await import(`data:text/javascript;base64,${Buffer.from(faqModule).toString('base64')}`);
+if (!LANDING_FAQS?.length) throw new Error('No landing FAQs found for the FAQPage structured data');
+const faqLd = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: LANDING_FAQS.map(({ q, a }) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })),
+};
+const withHead = applyHead(critical, { ...staticMeta('/', STATIC_PAGES['/']), jsonLd: [BRAND_JSON_LD, faqLd] });
+if (!withHead.includes('"FAQPage"') || !withHead.includes('rel="canonical"')) throw new Error('Landing page search tags are missing');
+
+writeFileSync(path.join(dist, 'index.html'), withHead);
 // The landing page starts loading its lower sections when its module runs; deleting the
 // SSR bundle before that import settles crashes the build, so clean up on exit instead.
 process.on('exit', () => rmSync(path.join(root, 'dist-ssr'), { recursive: true, force: true }));

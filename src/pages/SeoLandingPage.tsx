@@ -2,22 +2,24 @@ import { LandingPage } from './LandingPage';
 import { useApp } from '@/store';
 import { useEffect } from 'react';
 
+// Keep titles and descriptions in step with STATIC_PAGES in api/_lib/seo.js, which the
+// server sends to search engines.
 const SEO_CONTENT = {
   'seo-qr-menu': {
-    title: 'Menuzo | QR Menu for Restaurants',
-    description: 'Create beautiful, contactless QR menus for your restaurant. Update items instantly and give customers a modern dining experience.',
+    title: 'QR Code Menu for Restaurants in Sri Lanka | Menuzo',
+    description: 'Create a QR code menu for your restaurant or café in Sri Lanka. Guests scan and see your latest dishes and prices, with no app to install. Start free.',
     h1: 'The Best QR Menu for Restaurants',
     path: '/qr-menu',
   },
   'seo-digital-menu': {
-    title: 'Menuzo | Digital Restaurant Menus',
-    description: 'Replace your printed menus with a stunning digital restaurant menu. Boost sales with photos and instant updates.',
+    title: 'Digital Menu for Cafés & Restaurants in Sri Lanka | Menuzo',
+    description: 'Replace printed menus with a digital menu your guests open on their phones. Add photos, change prices and mark dishes sold out instantly. Start free.',
     h1: 'Digital Restaurant Menus Made Simple',
     path: '/digital-menu',
   },
   'seo-restaurant-menu': {
-    title: 'Menuzo | Modern Restaurant Menu Solution',
-    description: 'The complete digital menu solution for modern restaurants. Manage food items, pricing, and QR codes from one dashboard.',
+    title: 'Online Restaurant Menu Maker for Sri Lanka | Menuzo',
+    description: 'Make an online restaurant menu with photos, categories and prices in LKR, then share it with one QR code. Manage everything from one dashboard.',
     h1: 'Modern Restaurant Menu Solution',
     path: '/restaurant-menu',
   },

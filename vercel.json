@@ -45,6 +45,10 @@
     ],
     "rewrites": [
         {
+            "source": "/sitemap.xml",
+            "destination": "/api/sitemap.js"
+        },
+        {
             "source": "/(.*)",
             "destination": "/api/index.js"
         }
