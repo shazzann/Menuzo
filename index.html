@@ -18,13 +18,19 @@
     <meta name="twitter:description" content="Build a free QR menu for your café or restaurant in Sri Lanka. Update prices and sold-out dishes instantly, with no reprints and no app for your guests." />
     <meta name="twitter:image" content="https://menuzo.lk/og-menuzo.png" />
     <link rel="canonical" href="https://menuzo.lk/" />
-    <link rel="icon" type="image/png" href="/logo/Logo favicon.png" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <!-- Fonts load without blocking the first paint; text shows in the fallback font until they arrive. -->
-    <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" media="print" onload="this.media='all'" />
-    <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" /></noscript>
+    <link rel="icon" type="image/png" sizes="32x32" href="/logo/favicon-32.png" />
+    <link rel="apple-touch-icon" href="/logo/apple-touch-icon.png" />
+    <!-- Self-hosted fonts (see the top of src/index.css). The hero headline and text use these two. -->
+    <link rel="preload" as="font" type="font/woff2" href="/fonts/space-grotesk-latin-v22.woff2" crossorigin />
+    <link rel="preload" as="font" type="font/woff2" href="/fonts/inter-latin-v21.woff2" crossorigin />
+    <!-- Apply the saved light/dark theme before the first paint, so the prerendered page does not flash. -->
+    <script>
+      try {
+        var t = localStorage.getItem('vite-ui-theme') || 'light';
+        if (t === 'system') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        document.documentElement.classList.add(t);
+      } catch (e) {}
+    </script>
     <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#0A0B0D" media="(prefers-color-scheme: dark)" />
   </head>

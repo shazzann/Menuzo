@@ -1,13 +1,15 @@
-import { supabase } from '@/lib/supabase';
+import { getSupabase } from '@/lib/supabase-lazy';
 import type { AdminDashboardOverview, AdminDashboardRevenue, AdminDashboardStats, RevenueRange } from '@/lib/admin-dashboard';
 
 export const CompanyBillingService = {
   async isAdmin() {
+    const supabase = await getSupabase();
     const { data, error } = await supabase.rpc('is_company_billing_admin');
     if (error) throw error;
     return data === true;
   },
   async requests(status: string, query: string, offset: number) {
+    const supabase = await getSupabase();
     const { data, error } = await supabase.rpc('admin_list_billing_requests', {
       p_status: status, p_query: query.trim(), p_offset: offset,
     });
@@ -15,6 +17,7 @@ export const CompanyBillingService = {
     return data;
   },
   async subscriptions(query: string, offset: number) {
+    const supabase = await getSupabase();
     const { data, error } = await supabase.rpc('admin_list_shop_subscriptions', {
       p_query: query.trim(), p_offset: offset,
     });
@@ -22,6 +25,7 @@ export const CompanyBillingService = {
     return data;
   },
   async review(id: string, decision: 'approved' | 'rejected', reason: string, slug: string, receiptVerified: boolean) {
+    const supabase = await getSupabase();
     const { data, error } = await supabase.rpc('admin_review_billing_payment', {
       p_request_id: id, p_decision: decision, p_reason: reason.trim() || null,
       p_custom_slug: slug.trim().toLowerCase() || null, p_receipt_verified: receiptVerified,
@@ -30,6 +34,7 @@ export const CompanyBillingService = {
     return data;
   },
   async shopBilling(shopId: string, status: string, offset: number) {
+    const supabase = await getSupabase();
     const { data, error } = await supabase.rpc('admin_get_shop_billing', {
       p_shop_id: shopId, p_status: status, p_offset: offset,
     });
@@ -37,6 +42,7 @@ export const CompanyBillingService = {
     return data;
   },
   async changeStatus(shopId: string, status: 'active' | 'cancelled', reason: string) {
+    const supabase = await getSupabase();
     const { error } = await supabase.rpc('admin_change_subscription_status', {
       p_shop_id: shopId, p_status: status, p_reason: reason.trim(),
     });
@@ -44,33 +50,39 @@ export const CompanyBillingService = {
   },
   // Ends paid access now; only a new payment or a new end date brings it back.
   async revokeSubscription(shopId: string, reason: string) {
+    const supabase = await getSupabase();
     const { error } = await supabase.rpc('admin_revoke_subscription', {
       p_shop_id: shopId, p_reason: reason.trim(),
     });
     if (error) throw error;
   },
   async setSubscriptionExpiry(shopId: string, expiresAt: string, reason: string) {
+    const supabase = await getSupabase();
     const { error } = await supabase.rpc('admin_set_subscription_expiry', {
       p_shop_id: shopId, p_expires_at: expiresAt, p_reason: reason.trim(),
     });
     if (error) throw error;
   },
   async dashboardStats() {
+    const supabase = await getSupabase();
     const { data, error } = await supabase.rpc('admin_dashboard_stats');
     if (error) throw error;
     return data as unknown as AdminDashboardStats;
   },
   async dashboardRevenue(range: RevenueRange) {
+    const supabase = await getSupabase();
     const { data, error } = await supabase.rpc('admin_dashboard_revenue', { p_range: range });
     if (error) throw error;
     return data as unknown as AdminDashboardRevenue;
   },
   async dashboardOverview() {
+    const supabase = await getSupabase();
     const { data, error } = await supabase.rpc('admin_dashboard_overview');
     if (error) throw error;
     return data as unknown as AdminDashboardOverview;
   },
   async assignUrl(shopId: string, slug: string) {
+    const supabase = await getSupabase();
     const { error } = await supabase.rpc('admin_assign_shop_url', {
       p_shop_id: shopId, p_slug: slug.trim().toLowerCase(),
     });

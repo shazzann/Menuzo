@@ -10,7 +10,7 @@ function load(path,deps={},globals={},extra='') {
   const source=readFileSync(new URL(`../${path}`,import.meta.url),'utf8');
   const {outputText}=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}});
   const module={exports:{}};
-  vm.runInNewContext(outputText+extra,{module,exports:module.exports,console,URL,require(name){assert.ok(name in deps,name);return deps[name];},...globals});
+  vm.runInNewContext(outputText+extra,{module,exports:module.exports,console,URL,require(name){if(!(name in deps)&&/^@\/services\/(restaurant|menu)\.service$/.test(name)&&'@/services' in deps)return deps['@/services'];assert.ok(name in deps,name);return deps[name];},...globals});
   return module.exports;
 }
 const routes=load('src/lib/shopRoutes.ts');

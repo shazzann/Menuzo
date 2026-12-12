@@ -1,5 +1,6 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import { PlansService } from '@/services/plans.service';
+import { whenIdle } from '@/lib/idle';
 import {
   getPlanCatalog, getPlanCatalogVersion, setPlanCatalog, subscribePlanCatalog,
 } from '@/lib/subscription';
@@ -26,10 +27,11 @@ export function usePlanCatalog() {
 /** Mounted once in App: loads the catalog and refreshes it when the window regains focus. */
 export function PlanCatalogLoader() {
   useEffect(() => {
-    void loadPlanCatalog();
+    // Not needed for the first paint; the built-in plans cover the moment until it arrives.
+    const cancel = whenIdle(() => { void loadPlanCatalog(); }, 2000);
     const onFocus = () => { void loadPlanCatalog(); };
     window.addEventListener('focus', onFocus);
-    return () => window.removeEventListener('focus', onFocus);
+    return () => { cancel(); window.removeEventListener('focus', onFocus); };
   }, []);
   return null;
 }

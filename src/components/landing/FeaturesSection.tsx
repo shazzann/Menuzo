@@ -80,7 +80,7 @@ export function FeaturesSection() {
   return (
     <section id="features" className="py-12 md:py-20 lg:py-24 px-4 bg-background relative overflow-hidden">
       {/* Decorative gradient blur */}
-      <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-[800px] h-[800px] bg-primary/5 rounded-full blur-[120px] -z-10 pointer-events-none" />
+      <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-[800px] h-[800px] bg-[radial-gradient(closest-side,hsl(var(--primary)/0.05),transparent)] -z-10 pointer-events-none" />
 
       <div className="max-w-7xl mx-auto">
         <motion.div

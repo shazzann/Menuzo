@@ -1,6 +1,9 @@
 import { useEffect } from 'react';
 import { useApp } from '@/store';
-import { RestaurantService, MenuService } from '@/services';
+// Direct imports: the '@/services' barrel would pull every service, and the Supabase
+// library with them, into the landing page's first download.
+import { RestaurantService } from '@/services/restaurant.service';
+import { MenuService } from '@/services/menu.service';
 import { isOwnerShopView } from '@/lib/shopRoutes';
 import { formatShop, formatFood } from '@/lib/shopData';
 import { CompanyBillingService } from '@/services/company-billing.service';

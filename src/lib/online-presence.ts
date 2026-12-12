@@ -1,7 +1,8 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import { useLocation } from 'react-router-dom';
 import type { RealtimeChannel } from '@supabase/supabase-js';
-import { supabase } from '@/lib/supabase';
+import { getSupabase } from '@/lib/supabase-lazy';
+import { whenIdle } from '@/lib/idle';
 
 // Live "who is on Menuzo right now" count, using Supabase Realtime presence.
 // Each tab opens one shared channel. Tabs outside the admin portal mark themselves online
@@ -41,25 +42,30 @@ function applyTracking() {
   void (wantTracking ? channel.track({ online_at: new Date().toISOString() }) : channel.untrack());
 }
 
+let channelRequested = false;
+
 function ensureChannel() {
-  if (channel) return;
-  const ch = supabase.channel(ONLINE_CHANNEL, { config: { presence: { key: randomKey() } } });
-  channel = ch;
-  const sync = () => {
-    count = countPresence(ch.presenceState());
-    emit();
-  };
-  ch.on('presence', { event: 'sync' }, sync)
-    .on('presence', { event: 'join' }, sync)
-    .on('presence', { event: 'leave' }, sync)
-    .subscribe((status) => {
-      subscribed = status === 'SUBSCRIBED';
-      // A reconnect starts without our presence, so track again if we should be online.
-      if (subscribed) {
-        isTracking = false;
-        applyTracking();
-      }
-    });
+  if (channelRequested) return;
+  channelRequested = true;
+  void getSupabase().then((supabase) => {
+    const ch = supabase.channel(ONLINE_CHANNEL, { config: { presence: { key: randomKey() } } });
+    channel = ch;
+    const sync = () => {
+      count = countPresence(ch.presenceState());
+      emit();
+    };
+    ch.on('presence', { event: 'sync' }, sync)
+      .on('presence', { event: 'join' }, sync)
+      .on('presence', { event: 'leave' }, sync)
+      .subscribe((status) => {
+        subscribed = status === 'SUBSCRIBED';
+        // A reconnect starts without our presence, so track again if we should be online.
+        if (subscribed) {
+          isTracking = false;
+          applyTracking();
+        }
+      });
+  }, () => { channelRequested = false; });
 }
 
 function setTracking(online: boolean) {
@@ -72,7 +78,8 @@ function setTracking(online: boolean) {
 export function OnlinePresenceTracker() {
   const { pathname } = useLocation();
   const online = !isAdminPortalPath(pathname);
-  useEffect(() => { setTracking(online); }, [online]);
+  // Visitors are counted once the page has finished loading; a few seconds late is fine for a live count.
+  useEffect(() => whenIdle(() => setTracking(online)), [online]);
   return null;
 }
 

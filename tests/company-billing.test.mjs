@@ -12,7 +12,7 @@ function load(path, dependencies, globals = {}) {
   const source = readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
   const { outputText } = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX } });
   const module = { exports: {} };
-  vm.runInNewContext(outputText, { module, exports: module.exports, require(name) { assert.ok(name in dependencies, name); return dependencies[name]; }, ...globals });
+  vm.runInNewContext(outputText, { module, exports: module.exports, require(name) { if (name === '@/lib/supabase-lazy' && '@/lib/supabase' in dependencies) return { getSupabase: async () => dependencies['@/lib/supabase'].supabase }; assert.ok(name in dependencies, name); return dependencies[name]; }, ...globals });
   return module.exports;
 }
 const plain = value => JSON.parse(JSON.stringify(value));

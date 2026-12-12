@@ -11,21 +11,21 @@ const success = id => ({ data: { user: { id, email: `${id}@example.test` } }, er
 const failure = error => ({ data: { user: null }, error });
 const flush = async () => { for (let i = 0; i < 4; i++) await new Promise(resolve => setTimeout(resolve, 5)); };
 function watch(getUser, finishGoogleRedirect = async () => null) {
-  let listener; let unsubscribeCount = 0; const users = [], statuses = [], signouts = [];
+  let listener; let listening = false; let unsubscribeCount = 0; const users = [], statuses = [], signouts = [];
   const auth = {
     getUser,
-    onAuthStateChange(fn) { listener = fn; return { data: { subscription: { unsubscribe() { unsubscribeCount++; } } } }; },
+    onAuthStateChange(fn) { listener = fn; listening = true; return { data: { subscription: { unsubscribe() { unsubscribeCount++; listening = false; } } } }; },
     async signOut(options) { signouts.push(options.scope); listener('SIGNED_OUT', null); return { error: null }; },
   };
   const module = { exports: {} };
   const dependencies = {
-    '@/lib/supabase': { supabase: { auth } },
+    '@/lib/supabase-lazy': { getSupabase: async () => ({ auth }) },
     // A Google sign-in redirect is finished before the saved session is verified.
     '@/services/auth.service': { AuthService: { finishGoogleRedirect } },
   };
   vm.runInNewContext(outputText, { module, exports: module.exports, setTimeout, require(name) { assert.ok(name in dependencies, name); return dependencies[name]; } });
   const stop = module.exports.watchAuthSession(user => users.push(user), (loading, error) => statuses.push({ loading, error }));
-  return { users, statuses, signouts, stop, emit: (event, id) => listener(event, id ? { user: { id } } : null), get unsubscribed() { return unsubscribeCount; } };
+  return { users, statuses, signouts, stop, emit: (event, id) => listener(event, id ? { user: { id } } : null), get unsubscribed() { return unsubscribeCount; }, get listening() { return listening; } };
 }
 
 test('restored users are not published until server verification succeeds', async () => {
@@ -46,6 +46,7 @@ test('temporary auth failures show retry without discarding the session', async 
 });
 test('late restoration cannot sign an account back in after logout', async () => {
   const request = deferred(); const app = watch(() => request.promise);
+  await flush(); // the auth listener attaches once the lazy client has loaded
   app.emit('SIGNED_OUT'); request.resolve(success('old-owner')); await flush();
   assert.deepEqual(app.users, [null]); app.stop();
 });
@@ -64,7 +65,11 @@ test('focus and token refresh for an already verified user do not reload the pag
 });
 test('unmount cancels pending checks and unsubscribes the auth listener', async () => {
   const request = deferred(); const app = watch(() => request.promise); app.stop();
-  request.resolve(success('owner')); await flush(); assert.equal(app.users.length, 0); assert.equal(app.unsubscribed, 1);
+  request.resolve(success('owner')); await flush(); assert.equal(app.users.length, 0);
+  // Stopped before the lazy client arrived, so no listener was ever left behind.
+  assert.equal(app.listening, false);
+  const running = watch(() => request.promise); await flush(); assert.equal(running.listening, true);
+  running.stop(); assert.equal(running.unsubscribed, 1);
 });
 
 test('verification waits for a Google sign-in redirect to finish', async () => {

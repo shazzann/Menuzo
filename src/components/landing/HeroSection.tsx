@@ -17,8 +17,7 @@ export function HeroSection({ headline }: HeroSectionProps = {}) {
     dispatch({ type: 'SET_VIEW', payload: 'signup' });
   };
 
-  // The container itself stays visible so the headline (the largest thing on
-  // screen) paints right away; only the lines under it fade in.
+  // The headline and the paragraph under it paint right away; only the buttons fade in.
   const containerVariants = {
     hidden: {},
     show: {
@@ -39,8 +38,8 @@ export function HeroSection({ headline }: HeroSectionProps = {}) {
       <div className="absolute inset-0 z-0">
         <div className="absolute inset-0 bg-gradient-to-b from-primary/10 via-background to-background" />
         <div className="absolute inset-0 bg-[linear-gradient(to_right,#80808012_1px,transparent_1px),linear-gradient(to_bottom,#80808012_1px,transparent_1px)] bg-[size:40px_40px] [mask-image:radial-gradient(ellipse_80%_50%_at_50%_0%,#000_70%,transparent_100%)]" />
-        <div className="absolute top-0 left-1/4 w-[500px] h-[500px] bg-primary/20 rounded-full blur-[128px] -z-10" />
-        <div className="absolute top-1/4 right-1/4 w-[600px] h-[600px] bg-orange-500/10 rounded-full blur-[128px] -z-10" />
+        <div className="absolute top-0 left-1/4 w-[500px] h-[500px] bg-[radial-gradient(closest-side,hsl(var(--primary)/0.2),transparent)] -z-10" />
+        <div className="absolute top-1/4 right-1/4 w-[600px] h-[600px] bg-[radial-gradient(closest-side,rgb(249_115_22/0.1),transparent)] -z-10" />
       </div>
 
       <div className="max-w-7xl mx-auto text-center relative z-10">
@@ -55,9 +54,11 @@ export function HeroSection({ headline }: HeroSectionProps = {}) {
               </>
             )}
           </h1>
-          <motion.p variants={itemVariants} className="text-xl sm:text-2xl text-muted-foreground max-w-2xl mx-auto mb-10 leading-relaxed font-medium">
+          {/* No fade-in: on phones this paragraph is the largest text on screen, and hiding it
+              until an animation runs delays the page's largest paint by about half a second. */}
+          <p className="text-xl sm:text-2xl text-muted-foreground max-w-2xl mx-auto mb-10 leading-relaxed font-medium">
             Menuzo gives Sri Lankan cafés and restaurants a QR menu you can change any time, so prices and sold-out dishes are always right.
-          </motion.p>
+          </p>
           <motion.div variants={itemVariants} className="flex flex-col w-full sm:w-auto items-center">
             <div className="flex flex-col sm:flex-row items-center justify-center gap-4 w-full sm:w-auto mb-6">
               <Button

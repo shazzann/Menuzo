@@ -61,21 +61,22 @@ export function Navbar() {
       <nav className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${isScrolled ? 'bg-background/80 backdrop-blur-lg border-b border-border py-2' : 'bg-transparent py-4'}`}>
         <div className="relative flex items-center justify-between px-4 max-w-7xl mx-auto w-full">
           <div className="flex items-center z-10">
-            {/* Light Mode Logo */}
+            {/* Light Mode Logo. The 240px files are plenty for a 32px-tall logo on a 3x screen. */}
             <img 
-              src="/Landing/opt/logo-light.webp" 
+              src="/logo/logo-light-sm.webp" 
               alt="Menuzo" 
-              width="320" 
-              height="160" 
+              width="240" 
+              height="120" 
               className="h-8 w-auto cursor-pointer dark:hidden" 
               onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} 
             />
-            {/* Dark Mode Logo */}
+            {/* Dark Mode Logo. Lazy, so light-mode visitors never download it while it is hidden. */}
             <img 
-              src="/Landing/opt/logo-dark.webp" 
+              src="/logo/logo-dark-sm.webp" 
               alt="Menuzo" 
-              width="320" 
-              height="160" 
+              loading="lazy"
+              width="240" 
+              height="120" 
               className="h-8 w-auto cursor-pointer hidden dark:block" 
               onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} 
             />

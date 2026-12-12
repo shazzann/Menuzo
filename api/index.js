@@ -16,15 +16,24 @@ export default async function handler(req, res) {
     const fs = await import('fs');
     const path = await import('path');
     
-    try {
-      html = fs.readFileSync(path.join(process.cwd(), 'dist', 'index.html'), 'utf-8');
-    } catch (e) {
-      html = fs.readFileSync(path.join(process.cwd(), 'index.html'), 'utf-8');
+    // dist/index.html holds the prerendered landing page (scripts/prerender.mjs);
+    // every other address gets the empty shell, dist/app.html.
+    // Falls back to dist/index.html if the build skipped the prerender step.
+    const candidates = [['dist', 'app.html'], ['dist', 'index.html'], ['index.html']];
+    for (const parts of candidates) {
+      try {
+        html = fs.readFileSync(path.join(process.cwd(), ...parts), 'utf-8');
+        break;
+      } catch {
+        // try the next one
+      }
     }
+    if (!html) throw new Error('No HTML shell found');
   } catch (fsError) {
     try {
       // Fallback to fetching via HTTP
-      const response = await fetch(`${protocol}://${host}/index.html`);
+      let response = await fetch(`${protocol}://${host}/app.html`);
+      if (!response.ok) response = await fetch(`${protocol}://${host}/index.html`);
       if (response.ok) {
         html = await response.text();
       }

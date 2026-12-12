@@ -7,7 +7,7 @@ export function ProblemSolutionSection() {
     <section className="py-12 md:py-20 lg:py-24 px-4 bg-background relative overflow-hidden selection:bg-primary/30">
       {/* Background Grid & Glows */}
       <div className="absolute inset-0 bg-[radial-gradient(#ffffff15_1px,transparent_1px)] bg-[length:24px_24px] [mask-image:linear-gradient(to_bottom,transparent,black_10%,black_90%,transparent)] pointer-events-none" />
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-primary/20 rounded-full blur-[120px] pointer-events-none opacity-50" />
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-[radial-gradient(closest-side,hsl(var(--primary)/0.2),transparent)] pointer-events-none opacity-50" />
       
       <div className="max-w-7xl mx-auto relative z-10">
         

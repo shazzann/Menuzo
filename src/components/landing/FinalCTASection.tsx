@@ -10,7 +10,7 @@ export function FinalCTASection() {
   return (
     <section className="py-16 md:py-24 lg:py-28 px-4 relative overflow-hidden">
       <div className="absolute inset-0 bg-gradient-to-br from-primary/20 via-background to-orange-500/20 -z-10" />
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[1000px] h-[1000px] bg-primary/20 rounded-full blur-[128px] -z-10 animate-pulse-glow" />
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[1000px] h-[1000px] bg-[radial-gradient(closest-side,hsl(var(--primary)/0.2),transparent)] -z-10 animate-pulse-glow" />
       
       <motion.div 
         initial={{ opacity: 0, scale: 0.95 }}

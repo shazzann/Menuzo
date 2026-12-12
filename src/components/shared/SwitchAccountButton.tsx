@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { supabase } from '@/lib/supabase';
+import { getSupabase } from '@/lib/supabase-lazy';
 import { useApp } from '@/store';
 import { toast } from 'sonner';
 
@@ -8,6 +8,7 @@ export function SwitchAccountButton() {
   const { state, dispatch } = useApp();
   const [busy, setBusy] = useState(false);
   const switchAccount = async () => {
+    const supabase = await getSupabase();
     setBusy(true);
     try {
       const { error } = await supabase.auth.signOut({ scope: 'local' });

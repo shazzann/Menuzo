@@ -54,6 +54,20 @@ export interface LiteMotionProps extends HTMLAttributes<HTMLElement> {
 const reducedMotion =
   typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
+/**
+ * The landing page is prerendered, so its elements are already on screen, fully visible,
+ * before the JavaScript runs. Hiding them again just to play an entrance animation would
+ * make the page blink, so elements that are on screen when the prerendered page is first
+ * hydrated stay as they are. Elements further down still animate when scrolled to.
+ * LandingPage removes the root's data-prerendered attribute when it unmounts, so the
+ * animations play normally on later visits within the app.
+ */
+function skipEntrance(el: HTMLElement) {
+  if (!document.getElementById('root')?.hasAttribute('data-prerendered')) return false;
+  const r = el.getBoundingClientRect();
+  return r.top < window.innerHeight && r.bottom > 0;
+}
+
 const EASES: Record<string, string> = {
   linear: 'linear',
   easeIn: 'cubic-bezier(0.4, 0, 1, 1)',
@@ -143,6 +157,7 @@ function createLite(tag: string) {
     const ref = useRef<HTMLElement | null>(null);
     const current = useRef<Target | undefined>(undefined);
     const anim = useRef<Animation | null>(null);
+    const skipped = useRef(false);
     useImperativeHandle(forwarded, () => ref.current as HTMLElement);
 
     // A child with variants and no state of its own follows its parent's state names.
@@ -177,6 +192,11 @@ function createLite(tag: string) {
     useLayoutEffect(() => {
       const el = ref.current;
       if (!el || reducedMotion) return;
+      if (initialT && skipEntrance(el)) {
+        skipped.current = true;
+        current.current = animateT ?? inViewT;
+        return;
+      }
       if (initialT) commit(el, { ...initialT });
     // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
@@ -184,6 +204,7 @@ function createLite(tag: string) {
     const animateKey = JSON.stringify(animateT ?? null);
     useEffect(() => {
       if (!animateT) return;
+      if (skipped.current) { skipped.current = !!inViewT; return; }
       run(animateT, current.current ?? initialT, staggerDelay());
       return () => anim.current?.cancel();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -196,7 +217,11 @@ function createLite(tag: string) {
       const once = viewport?.once ?? false;
       const io = new IntersectionObserver(entries => {
         for (const entry of entries) {
-          if (entry.isIntersecting) {
+          if (entry.isIntersecting && skipped.current) {
+            // Already showing its in-view state from the prerendered HTML.
+            skipped.current = false;
+            if (once) io.disconnect();
+          } else if (entry.isIntersecting) {
             run(inViewT, initialT);
             if (once) io.disconnect();
           } else if (!once && initialT) {
