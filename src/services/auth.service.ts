@@ -70,17 +70,6 @@ export const AuthService = {
     return googleRedirect;
   },
 
-  async signIn(email: string, password: string) {
-    const supabase = await getSupabase();
-    const { data, error } = await supabase.auth.signInWithPassword({
-      email,
-      password
-    });
-
-    if (error) throw error;
-    return data;
-  },
-
   async signOut() {
     const supabase = await getSupabase();
     const { error } = await supabase.auth.signOut();

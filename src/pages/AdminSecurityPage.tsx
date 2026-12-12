@@ -1,34 +1,13 @@
 import { getShopMenuSlug, getShopMenuUrl } from '@/lib/shopUrls';
-import { useState } from 'react';
 import { ArrowLeft, Lock } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { PasswordInput } from '@/components/shared/PasswordInput';
 import { Label } from '@/components/ui/label';
-import { toast } from 'sonner';
 import { useApp } from '@/store';
 
 export function AdminSecurityPage() {
   const { state, dispatch } = useApp();
   const { shop, user } = state;
-  const [showPasswordForm, setShowPasswordForm] = useState(false);
-  const [passwordData, setPasswordData] = useState({
-    current: '',
-    new: '',
-    confirm: '',
-  });
-
-  const handlePasswordChange = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (passwordData.new !== passwordData.confirm) {
-      toast.error('Passwords do not match');
-      return;
-    }
-    setShowPasswordForm(false);
-    setPasswordData({ current: '', new: '', confirm: '' });
-    toast.success('Password updated successfully');
-  };
-
   return (
     <div className="min-h-screen bg-background pb-24">
       {/* Header */}
@@ -82,42 +61,21 @@ export function AdminSecurityPage() {
 
         <div className="space-y-4">
           <h3 className="font-semibold text-sm">Password & Security</h3>
-          {!showPasswordForm ? (
-            <button
-              onClick={() => setShowPasswordForm(true)}
-              className="w-full flex items-center justify-between p-4 rounded-xl bg-muted hover:bg-muted/80 transition-colors"
-            >
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-background flex items-center justify-center">
-                  <Lock className="w-5 h-5" />
-                </div>
-                <div className="text-left">
-                  <p className="font-medium text-sm">Change Password</p>
-                  <p className="text-xs text-muted-foreground">Update your password</p>
-                </div>
-              </div>
-            </button>
-          ) : (
-            <form onSubmit={handlePasswordChange} className="p-4 rounded-xl bg-muted space-y-3">
-              <div className="space-y-2">
-                <Label className="text-xs">Current Password</Label>
-                <PasswordInput value={passwordData.current} onChange={(e) => setPasswordData({ ...passwordData, current: e.target.value })} placeholder="••••••••" />
-              </div>
-              <div className="space-y-2">
-                <Label className="text-xs">New Password</Label>
-                <PasswordInput value={passwordData.new} onChange={(e) => setPasswordData({ ...passwordData, new: e.target.value })} placeholder="••••••••" />
-              </div>
-              <div className="space-y-2">
-                <Label className="text-xs">Confirm New Password</Label>
-                <PasswordInput value={passwordData.confirm} onChange={(e) => setPasswordData({ ...passwordData, confirm: e.target.value })} placeholder="••••••••" />
-              </div>
-              <div className="flex gap-2 pt-2">
-                <Button type="button" variant="outline" onClick={() => setShowPasswordForm(false)} className="flex-1">Cancel</Button>
-                <Button type="submit" className="flex-1 bg-primary text-primary-foreground hover:bg-primary/90">Update</Button>
-              </div>
-            </form>
-          )}
-
+          {/* Menuzo has no passwords: everyone signs in with Google. */}
+          <a
+            href="https://myaccount.google.com/security"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="w-full flex items-center gap-3 p-4 rounded-xl bg-muted hover:bg-muted/80 transition-colors"
+          >
+            <div className="w-10 h-10 rounded-xl bg-background flex items-center justify-center shrink-0">
+              <Lock className="w-5 h-5" />
+            </div>
+            <div className="text-left">
+              <p className="font-medium text-sm">Signed in with Google</p>
+              <p className="text-xs text-muted-foreground">Change your password and turn on 2-Step Verification in your Google Account.</p>
+            </div>
+          </a>
         </div>
       </div>
     </div>

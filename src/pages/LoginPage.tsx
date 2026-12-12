@@ -1,22 +1,14 @@
 import { useEffect, useState } from 'react';
-import { Eye, EyeOff, Mail, Lock, ArrowLeft } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { useApp } from '@/store';
-import { cn } from '@/lib/utils';
 import { AuthService } from '@/services';
 import { GoogleIcon } from '@/components/shared/GoogleIcon';
 import { AuthCheckingScreen } from '@/components/shared/AuthCheckingScreen';
 
 export function LoginPage() {
   const { state, dispatch } = useApp();
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
-  const [showEmailForm, setShowEmailForm] = useState(false);
 
   useEffect(() => {
     void AuthService.finishGoogleRedirect().then((message) => { if (message) setError(message); });
@@ -26,28 +18,8 @@ export function LoginPage() {
     try {
       setError('');
       await AuthService.signInWithGoogle();
-    } catch (err: any) {
-      setError(err.message || 'Failed to authenticate with Google');
-    }
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!email || !password) {
-      setError('Please enter both email and password');
-      return;
-    }
-
-    setError('');
-    setIsLoading(true);
-
-    try {
-      await AuthService.signIn(email, password);
-      // App.tsx has a global listener that will catch the login and redirect to the dashboard automatically!
-    } catch (err: any) {
-      setError(err.message || 'Authentication failed');
-    } finally {
-      setIsLoading(false);
+    } catch (err) {
+      setError((err instanceof Error && err.message) || 'Failed to authenticate with Google');
     }
   };
 
@@ -96,86 +68,11 @@ export function LoginPage() {
             </div>
           )}
 
-          {/* Older email/password accounts only; new restaurant accounts use Google. */}
-          {showEmailForm ? (
-            <div className="mt-6 pt-6 border-t border-border">
-              <form onSubmit={handleSubmit} className="space-y-4">
-                <div className="space-y-2">
-                  <Label htmlFor="email">Email</Label>
-                  <div className="relative">
-                    <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                    <Input
-                      id="email"
-                      type="email"
-                      placeholder="you@restaurant.com"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      className="pl-10"
-                    />
-                  </div>
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="password">Password</Label>
-                  <div className="relative">
-                    <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                    <Input
-                      id="password"
-                      type={showPassword ? 'text' : 'password'}
-                      placeholder="••••••••"
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      className="pl-10 pr-10"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
-                    >
-                      {showPassword ? (
-                        <EyeOff className="w-4 h-4" />
-                      ) : (
-                        <Eye className="w-4 h-4" />
-                      )}
-                    </button>
-                  </div>
-                </div>
-
-
-                <div className="flex items-center justify-between text-sm">
-                  <label className="flex items-center gap-2 cursor-pointer">
-                    <input type="checkbox" className="rounded border-border" />
-                    <span className="text-muted-foreground">Remember me</span>
-                  </label>
-                  <button
-                    type="button"
-                    className="text-primary hover:underline"
-                  >
-                    Forgot password?
-                  </button>
-                </div>
-
-                <Button
-                  type="submit"
-                  disabled={isLoading}
-                  className={cn(
-                    'w-full bg-primary text-primary-foreground hover:bg-primary/90',
-                    isLoading && 'opacity-70 cursor-not-allowed'
-                  )}
-                >
-                  {isLoading ? 'Signing in...' : 'Sign in'}
-                </Button>
-              </form>
-            </div>
-          ) : (
-            <button
-              type="button"
-              onClick={() => setShowEmailForm(true)}
-              className="mt-4 w-full text-center text-xs text-muted-foreground hover:text-foreground"
-            >
-              Signed up with email and password? Use email instead
-            </button>
-          )}
+          {/* Everyone signs in with Google. Older email accounts with the same address
+              are linked to their Google sign-in by Supabase, so they keep their shop. */}
+          <p className="mt-4 text-center text-xs text-muted-foreground">
+            Signed up with email before? Continue with Google using that same email address.
+          </p>
 
           {/* Sign Up Link */}
           <p className="text-center text-sm text-muted-foreground mt-6">

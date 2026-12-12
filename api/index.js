@@ -1,7 +1,32 @@
+// Shop owners write shop and dish names, so escape them before they go into the HTML.
+const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => (
+  { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
+));
+// Only http(s) images or site-relative paths may go into og:image.
+const safeImageUrl = (value) => {
+  const url = String(value ?? '');
+  if (url.startsWith('/') && !url.startsWith('//')) return url;
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:' ? parsed.href : '/food-burger.jpg';
+  } catch {
+    return '/food-burger.jpg';
+  }
+};
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+const SECURITY_HEADERS = {
+  'X-Content-Type-Options': 'nosniff',
+  'X-Frame-Options': 'SAMEORIGIN',
+  'Referrer-Policy': 'strict-origin-when-cross-origin',
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=()',
+  'Content-Security-Policy': "frame-ancestors 'self'; object-src 'none'; base-uri 'self'",
+};
+
 export default async function handler(req, res) {
-  // Try to get the protocol and host from headers
-  const protocol = req.headers['x-forwarded-proto'] || 'https';
-  const host = req.headers['x-forwarded-host'] || req.headers.host;
+  // Vercel sets Host itself; X-Forwarded-Host can be supplied by the client, so it is not trusted.
+  const protocol = req.headers['x-forwarded-proto'] === 'http' ? 'http' : 'https';
+  const host = req.headers.host;
   
   // The path requested (e.g. /cafe14, or /login)
   // Vercel maps the path to req.url
@@ -56,7 +81,8 @@ export default async function handler(req, res) {
 
   // If there's a first segment and it's not reserved, treat it as a username
   const possibleUsername = segments[0];
-  const isFoodDetail = segments[1] === 'food' && segments[2];
+  // Food ids are UUIDs; anything else must not reach the database query string.
+  const isFoodDetail = segments[1] === 'food' && UUID_PATTERN.test(segments[2] || '');
   const foodId = isFoodDetail ? segments[2] : null;
 
   if (possibleUsername && !reservedPaths.includes(possibleUsername) && !possibleUsername.includes('.')) {
@@ -82,7 +108,7 @@ export default async function handler(req, res) {
 
         let foodPromise = null;
         if (foodId) {
-          const foodUrl = `${supabaseUrl}/rest/v1/food_items?id=eq.${foodId}&select=name,description,tagline,image`;
+          const foodUrl = `${supabaseUrl}/rest/v1/food_items?id=eq.${encodeURIComponent(foodId)}&select=name,description,tagline,image`;
           foodPromise = fetch(foodUrl, { headers });
         }
 
@@ -115,13 +141,23 @@ export default async function handler(req, res) {
         }
 
         if (shop || food) {
-          // Replace the default tags in the HTML
+          title = escapeHtml(title);
+          description = escapeHtml(description);
+          image = escapeHtml(safeImageUrl(image));
+          // Replacement functions stop "$&"-style patterns in shop text from being expanded.
+          const tags = {
+            title: () => `<title>${title}</title>`,
+            description: () => `<meta name="description" content="${description}" />`,
+            ogTitle: () => `<meta property="og:title" content="${title}" />`,
+            ogDescription: () => `<meta property="og:description" content="${description}" />`,
+            ogImage: () => `<meta property="og:image" content="${image}" />\n    <meta name="twitter:card" content="summary_large_image" />\n    <meta name="twitter:image" content="${image}" />`,
+          };
           html = html
-            .replace(/<title>.*?<\/title>/, `<title>${title}</title>`)
-            .replace(/<meta name="description" content=".*?" \/>/, `<meta name="description" content="${description}" />`)
-            .replace(/<meta property="og:title" content=".*?" \/>/, `<meta property="og:title" content="${title}" />`)
-            .replace(/<meta property="og:description" content=".*?" \/>/, `<meta property="og:description" content="${description}" />`)
-            .replace(/<meta property="og:image" content=".*?" \/>/, `<meta property="og:image" content="${image}" />\n    <meta name="twitter:card" content="summary_large_image" />\n    <meta name="twitter:image" content="${image}" />`);
+            .replace(/<title>.*?<\/title>/, tags.title)
+            .replace(/<meta name="description" content=".*?" \/>/, tags.description)
+            .replace(/<meta property="og:title" content=".*?" \/>/, tags.ogTitle)
+            .replace(/<meta property="og:description" content=".*?" \/>/, tags.ogDescription)
+            .replace(/<meta property="og:image" content=".*?" \/>/, tags.ogImage);
         }
       } catch (error) {
         console.error('Error fetching data for OG tags:', error);
@@ -130,5 +166,6 @@ export default async function handler(req, res) {
   }
 
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
+  for (const [name, value] of Object.entries(SECURITY_HEADERS)) res.setHeader(name, value);
   res.status(200).send(html);
 }

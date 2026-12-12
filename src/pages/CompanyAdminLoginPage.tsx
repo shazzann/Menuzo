@@ -1,39 +1,16 @@
 import { useEffect, useState } from 'react';
-import { useApp } from '@/store';
-import { Eye, EyeOff, ShieldCheck, ArrowRight, CheckCircle2, Lock } from 'lucide-react';
-import { supabase } from '@/lib/supabase';
+import { ShieldCheck, CheckCircle2, Lock } from 'lucide-react';
 import { AuthService } from '@/services/auth.service';
-import { CompanyBillingService, companyBillingError } from '@/services/company-billing.service';
+import { companyBillingError } from '@/services/company-billing.service';
 import { Button } from '@/components/ui/button';
 
 export function CompanyAdminLoginPage() {
-  const { dispatch } = useApp();
-  const [showPassword, setShowPassword] = useState(false);
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
 
   const [loginError, setLoginError] = useState('');
   useEffect(() => {
     void AuthService.finishGoogleRedirect().then((message) => { if (message) setLoginError(message); });
   }, []);
-  const handleLogin = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (isLoading) return;
-    setIsLoading(true); setLoginError('');
-    try {
-      const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
-      if (error) { setLoginError('Unable to sign in. Check your email and password.'); return; }
-      if (!await CompanyBillingService.isAdmin()) {
-        await supabase.auth.signOut();
-        setLoginError('Your account does not have active company admin access.');
-        return;
-      }
-      dispatch({ type: 'SET_VIEW', payload: 'company-admin' });
-    } catch (err) { setLoginError(companyBillingError(err)); }
-    finally { setIsLoading(false); }
-  };
-
   const handleGoogleLogin = async () => {
     setIsLoading(true);
     try {
@@ -117,79 +94,8 @@ export function CompanyAdminLoginPage() {
               <p className="text-sm text-muted-foreground">Sign in to the master admin panel</p>
             </div>
 
-            <form onSubmit={handleLogin} className="space-y-5">
+            <div className="space-y-5">
               {loginError && <p role="alert" className="text-sm text-destructive">{loginError}</p>}
-              <div className="space-y-1.5">
-                <label className="text-sm font-medium text-muted-foreground ml-1">Admin Email</label>
-                <input
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="admin@menuzo.com"
-                  required
-                  className="w-full px-4 py-3 rounded-xl bg-muted/30 border border-border/50 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/50 transition-all"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between ml-1">
-                  <label className="text-sm font-medium text-muted-foreground">Password</label>
-                  <a href="#" className="text-xs text-primary font-medium hover:underline">Forgot password?</a>
-                </div>
-                <div className="relative">
-                  <input
-                    type={showPassword ? 'text' : 'password'}
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="••••••••"
-                    required
-                    className="w-full pl-4 pr-10 py-3 rounded-xl bg-muted/30 border border-border/50 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/50 transition-all"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
-                  >
-                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                  </button>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-2 ml-1">
-                <input
-                  type="checkbox"
-                  id="remember"
-                  className="w-4 h-4 rounded border-border/50 text-primary focus:ring-primary/30 bg-muted/30"
-                />
-                <label htmlFor="remember" className="text-sm text-muted-foreground cursor-pointer">
-                  Remember me for 30 days
-                </label>
-              </div>
-
-              <Button
-                type="submit"
-                className="w-full py-6 rounded-xl bg-primary text-primary-foreground font-medium hover:bg-primary/90 hover:-translate-y-0.5 transition-all shadow-lg shadow-primary/25"
-                disabled={isLoading}
-              >
-                {isLoading ? (
-                  <div className="w-5 h-5 border-2 border-primary-foreground/30 border-t-primary-foreground rounded-full animate-spin" />
-                ) : (
-                  <>
-                    Sign In
-                    <ArrowRight className="w-4 h-4 ml-2" />
-                  </>
-                )}
-              </Button>
-
-              <div className="relative py-4">
-                <div className="absolute inset-0 flex items-center">
-                  <div className="w-full border-t border-border/50" />
-                </div>
-                <div className="relative flex justify-center">
-                  <span className="bg-card px-2 text-xs text-muted-foreground uppercase">Or continue with</span>
-                </div>
-              </div>
-
               <Button
                 type="button"
                 variant="outline"
@@ -217,7 +123,10 @@ export function CompanyAdminLoginPage() {
                 </svg>
                 Sign in with Google
               </Button>
-            </form>
+              <p className="text-xs text-center text-muted-foreground">
+                Use the Google account for the email address you were added with.
+              </p>
+            </div>
           </div>
           
           <div className="mt-8 flex flex-col sm:flex-row items-center justify-between text-xs text-muted-foreground">
