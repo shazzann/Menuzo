@@ -60,9 +60,10 @@ export function SubscriptionPage() {
   const [transferMade, setTransferMade] = useState(false);
   const [receiptSent, setReceiptSent] = useState(false);
   const [form, setForm] = useState({ payerName: '', reference: '', date: getTodayDateString(), slug: '', note: '' });
-  // A checked promo code belongs to the plan it was checked for; switching plans drops it.
+  // A checked promo code belongs to the plan and billing period it was checked for;
+  // switching either drops it.
   const [promoInput, setPromoInput] = useState('');
-  const [promo, setPromo] = useState<(PromoPreview & { plan: string }) | null>(null);
+  const [promo, setPromo] = useState<(PromoPreview & { plan: string; period: string }) | null>(null);
   const [promoChecking, setPromoChecking] = useState(false);
   const [promoError, setPromoError] = useState('');
   const generation = useRef(0);
@@ -95,7 +96,7 @@ export function SubscriptionPage() {
   const currentPeriod = pricedPeriod(selectedPlan, selectedId);
 
   const selected = step === 0 ? currentPeriod : checkoutPeriod || undefined;
-  const activePromo = promo?.plan === selectedPlan ? promo : null;
+  const activePromo = promo?.plan === selectedPlan && promo.period === selected?.id ? promo : null;
   const payable = selected?.amount != null && activePromo ? discountedAmount(selected.amount, activePromo.discount_percent) : selected?.amount ?? null;
   const payableText = selected ? formatPaymentAmount(payable, selected.currency) : 'Price coming soon';
   const pending = requests.find(request => request.status === 'pending');
@@ -156,13 +157,14 @@ export function SubscriptionPage() {
 
   const applyPromo = async () => {
     const code = promoInput.trim().toUpperCase();
-    if (!code || !shop.id || promoChecking) return;
+    const periodId = selected?.id;
+    if (!code || !shop.id || !periodId || promoChecking) return;
     setPromoChecking(true);
     setPromoError('');
     try {
-      const preview = await PromoCodeService.preview(code, shop.id, selectedPlan);
+      const preview = await PromoCodeService.preview(code, shop.id, selectedPlan, periodId);
       if (!pageActive.current) return;
-      setPromo({ ...preview, plan: selectedPlan });
+      setPromo({ ...preview, plan: selectedPlan, period: periodId });
       setPromoInput(preview.code);
       setTransferMade(false);
       setReceiptSent(false);
@@ -174,6 +176,33 @@ export function SubscriptionPage() {
     }
   };
   const removePromo = () => { setPromo(null); setPromoInput(''); setPromoError(''); setTransferMade(false); setReceiptSent(false); };
+  const periodName = (id: string) => periods.find(period => period.id === id)?.label.toLowerCase() || id;
+
+  // Shown when choosing a plan and again on the transfer step, so owners who upgrade
+  // straight from the plan comparison can still enter a code. Not a <form>: the
+  // transfer step is already one.
+  const promoField = (
+    <div className="rounded-xl border border-border p-4 space-y-3">
+      <Label htmlFor="promo-code" className="flex items-center gap-2"><TicketPercent className="w-4 h-4 text-primary" />Promo code (optional)</Label>
+      {activePromo ? (
+        <div className="flex flex-wrap items-center gap-3 rounded-lg bg-emerald-500/10 px-3 py-2 text-sm">
+          <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+          <span><strong className="font-mono">{activePromo.code}</strong> applied: {Number(activePromo.discount_percent)}% off {planDisplayName}</span>
+          <Button type="button" variant="ghost" size="sm" className="ml-auto h-7 gap-1" onClick={removePromo}><X className="w-3.5 h-3.5" />Remove</Button>
+        </div>
+      ) : (
+        <div className="flex gap-2">
+          <Input id="promo-code" className="font-mono uppercase" placeholder="Enter or paste code" maxLength={32} autoComplete="off" value={promoInput} disabled={promoChecking || !shop.id}
+            onChange={event => { setPromoInput(event.target.value.toUpperCase().replace(/\s/g, '')); setPromoError(''); }}
+            onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); void applyPromo(); } }} />
+          <Button type="button" variant="outline" disabled={!promoInput.trim() || promoChecking || !shop.id || !selected} onClick={() => void applyPromo()}>{promoChecking ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Apply'}</Button>
+        </div>
+      )}
+      {promo && !activePromo && <p className="text-xs text-muted-foreground">{promo.code} was checked for {planName(promo.plan)} ({periodName(promo.period)}). Apply it again for {planDisplayName}{selected ? ` (${periodName(selected.id)})` : ''}.</p>}
+      {promoError && <p role="alert" className="text-sm text-destructive">{promoError}</p>}
+      {activePromo && selected?.amount != null && <p className="text-sm">You pay <strong>{payableText}</strong> <span className="text-muted-foreground line-through">{formatPaymentAmount(selected.amount, selected.currency)}</span></p>}
+    </div>
+  );
 
   const whatsappUrl = ready && bank && selected ? paymentWhatsAppUrl(bank.whatsapp_number, [
     `Hello Menuzo, I would like to verify my ${planDisplayName} bank transfer.`,
@@ -390,25 +419,7 @@ export function SubscriptionPage() {
 
                         {!periods.length && <p className="text-sm text-muted-foreground">No subscription periods are available yet.</p>}
 
-                        <div className="rounded-xl border border-border p-4 space-y-3">
-                          <Label htmlFor="promo-code" className="flex items-center gap-2"><TicketPercent className="w-4 h-4 text-primary" />Promo code (optional)</Label>
-                          {activePromo ? (
-                            <div className="flex flex-wrap items-center gap-3 rounded-lg bg-emerald-500/10 px-3 py-2 text-sm">
-                              <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                              <span><strong className="font-mono">{activePromo.code}</strong> applied: {Number(activePromo.discount_percent)}% off {planDisplayName}</span>
-                              <Button type="button" variant="ghost" size="sm" className="ml-auto h-7 gap-1" onClick={removePromo}><X className="w-3.5 h-3.5" />Remove</Button>
-                            </div>
-                          ) : (
-                            <form className="flex gap-2" onSubmit={event => { event.preventDefault(); void applyPromo(); }}>
-                              <Input id="promo-code" className="font-mono uppercase" placeholder="Enter code" maxLength={32} autoComplete="off" value={promoInput} disabled={promoChecking || !shop.id}
-                                onChange={event => { setPromoInput(event.target.value.toUpperCase().replace(/\s/g, '')); setPromoError(''); }} />
-                              <Button type="submit" variant="outline" disabled={!promoInput.trim() || promoChecking || !shop.id}>{promoChecking ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Apply'}</Button>
-                            </form>
-                          )}
-                          {promo && !activePromo && <p className="text-xs text-muted-foreground">{promo.code} was checked for {planName(promo.plan)}. Apply it again for {planDisplayName}.</p>}
-                          {promoError && <p role="alert" className="text-sm text-destructive">{promoError}</p>}
-                          {activePromo && selected?.amount != null && <p className="text-sm">You pay <strong>{payableText}</strong> <span className="text-muted-foreground line-through">{formatPaymentAmount(selected.amount, selected.currency)}</span></p>}
-                        </div>
+                        {promoField}
 
                         <ul className="grid sm:grid-cols-2 gap-3 text-sm">
                           {(selectedPlanDef ? [
@@ -463,6 +474,8 @@ export function SubscriptionPage() {
                             </div>
                           ))}
                         </div>
+
+                        {promoField}
 
                         {!ready && <p role="status" className="text-sm text-amber-600">{!priceUnchanged ? 'Pricing has changed. Go back to review the latest period and amount before making a transfer.' : 'Bank payments are not available yet. Please wait for confirmed pricing and payment details before making a transfer.'}</p>}
 

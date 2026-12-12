@@ -37,8 +37,8 @@ export const PromoCodeService = {
     if (error) throw error;
     return data ?? [];
   },
-  async preview(code: string, shopId: string, plan: string): Promise<PromoPreview> {
-    const { data, error } = await supabase.rpc('preview_promo_code', { p_code: code.trim(), p_shop_id: shopId, p_plan: plan });
+  async preview(code: string, shopId: string, plan: string, periodId: string): Promise<PromoPreview> {
+    const { data, error } = await supabase.rpc('preview_promo_code', { p_code: code.trim(), p_shop_id: shopId, p_plan: plan, p_period_id: periodId });
     if (error) throw error;
     return data;
   },
@@ -50,6 +50,7 @@ function normalize(input: PromoCodeInput) {
     description: input.description.trim(),
     discount_percent: input.discount_percent,
     applicable_plans: [...new Set(input.applicable_plans)],
+    applicable_periods: [...new Set(input.applicable_periods)],
     max_redemptions: input.max_redemptions,
     valid_from: input.valid_from,
     valid_until: input.valid_until,
@@ -70,7 +71,7 @@ export function promoCodeError(error: unknown) {
   if (detail?.code === '42501') return 'Your account does not have active company admin access.';
   if (detail?.code === '23505') return 'A promo code with this name already exists. Choose a different code.';
   if (detail?.code === '23001' || detail?.code === '23503') return 'Shops are using this code, so it cannot be deleted. Deactivate it instead.';
-  if (detail?.code === '23514') return 'Check the code (3-32 letters, numbers, - or _), discount (1-100%), plans, limit and dates.';
+  if (detail?.code === '23514') return 'Check the code (3-32 letters, numbers, - or _), discount (1-100%), plans, billing periods, limit and dates.';
   if (detail?.code === 'PGRST116') return 'This promo code no longer exists. Refresh the list.';
   if (detail?.code === 'P0001') return detail.message || 'Please check the details and try again.';
   if (detail?.code === 'PGRST202' || detail?.code === '42P01' || detail?.code === 'PGRST205') return 'The promo code database update is not available yet.';

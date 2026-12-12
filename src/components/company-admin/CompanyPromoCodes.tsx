@@ -6,10 +6,21 @@ import { Switch } from '@/components/ui/switch';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { PromoCodeService, promoCodeError, promoCodeStatus } from '@/services/promo-code.service';
 import { endOfSriLankaDay, formatPaymentAmount, sriLankaDateInput, startOfSriLankaDay } from '@/lib/billing';
-import { PROMO_PLANS, type AdminPromoCode, type PromoCodeStatus, type PromoCodeUsage, type PromoPlan } from '@/types/promo-codes';
+import { PROMO_PERIODS, PROMO_PLANS, type AdminPromoCode, type PromoCodeStatus, type PromoCodeUsage, type PromoPeriod, type PromoPlan } from '@/types/promo-codes';
 
 const inputClass = 'w-full rounded-xl border border-border bg-background px-3 py-2 text-sm';
 const planLabel: Record<PromoPlan, string> = { plus: 'Plus', enterprise: 'Enterprise' };
+// The billing-period choice an admin makes, stored as applicable_periods.
+type PeriodChoice = 'both' | PromoPeriod;
+const periodChoices: { value: PeriodChoice; label: string }[] = [
+  { value: 'both', label: 'Monthly & yearly' }, { value: 'monthly', label: 'Monthly only' }, { value: 'yearly', label: 'Yearly only' },
+];
+// Codes saved before billing periods existed apply to both.
+const codePeriods = (code: AdminPromoCode): PromoPeriod[] => code.applicable_periods?.length ? code.applicable_periods : [...PROMO_PERIODS];
+const periodChoiceOf = (periods: PromoPeriod[]): PeriodChoice =>
+  periods.length === 1 ? periods[0] : 'both';
+const periodsFor = (choice: PeriodChoice): PromoPeriod[] => choice === 'both' ? [...PROMO_PERIODS] : [choice];
+const periodLabel = (periods: PromoPeriod[]) => periodChoices.find(c => c.value === periodChoiceOf(periods))!.label;
 const day = (value: string) => new Date(value).toLocaleDateString('en-US', { timeZone: 'Asia/Colombo', year: 'numeric', month: 'short', day: 'numeric' });
 const dateTime = (value: string | null) => value ? new Date(value).toLocaleString() : '—';
 
@@ -25,20 +36,20 @@ function StatusBadge({ value }: { value: PromoCodeStatus }) {
 }
 
 type FormState = {
-  code: string; description: string; discount: string; plans: PromoPlan[];
+  code: string; description: string; discount: string; plans: PromoPlan[]; period: PeriodChoice;
   maxRedemptions: string; validFrom: string; validUntil: string; isActive: boolean;
 };
 
 function emptyForm(now: number): FormState {
   return {
-    code: '', description: '', discount: '10', plans: [...PROMO_PLANS], maxRedemptions: '100',
+    code: '', description: '', discount: '10', plans: [...PROMO_PLANS], period: 'both', maxRedemptions: '100',
     validFrom: sriLankaDateInput(now), validUntil: sriLankaDateInput(now + 30 * 86_400_000), isActive: true,
   };
 }
 function formFrom(code: AdminPromoCode): FormState {
   return {
     code: code.code, description: code.description, discount: String(code.discount_percent),
-    plans: [...code.applicable_plans], maxRedemptions: String(code.max_redemptions),
+    plans: [...code.applicable_plans], period: periodChoiceOf(codePeriods(code)), maxRedemptions: String(code.max_redemptions),
     validFrom: sriLankaDateInput(code.valid_from), validUntil: sriLankaDateInput(code.valid_until), isActive: code.is_active,
   };
 }
@@ -138,7 +149,7 @@ export function CompanyPromoCodes() {
     setBusy(true); setFormError('');
     const input = {
       code: form.code, description: form.description, discount_percent: Number(form.discount),
-      applicable_plans: form.plans, max_redemptions: Number(form.maxRedemptions),
+      applicable_plans: form.plans, applicable_periods: periodsFor(form.period), max_redemptions: Number(form.maxRedemptions),
       valid_from: startOfSriLankaDay(form.validFrom), valid_until: endOfSriLankaDay(form.validUntil), is_active: form.isActive,
     };
     try {
@@ -209,7 +220,7 @@ export function CompanyPromoCodes() {
       </div>
       : <div className="overflow-x-auto rounded-2xl border border-border bg-card"><table className="w-full text-left text-sm">
         <thead className="bg-muted/40 text-muted-foreground"><tr>
-          <th className="p-4">Code</th><th className="p-4">Discount</th><th className="p-4">Plans</th><th className="p-4">Usage</th>
+          <th className="p-4">Code</th><th className="p-4">Discount</th><th className="p-4">Plans &amp; billing</th><th className="p-4">Usage</th>
           <th className="p-4">Valid</th><th className="p-4">Created by</th><th className="p-4">Active</th><th className="p-4">Actions</th>
         </tr></thead>
         <tbody>{visible.map(code => {
@@ -217,7 +228,8 @@ export function CompanyPromoCodes() {
           return <tr key={code.id} className="border-t border-border align-top">
             <td className="p-4"><p className="font-mono font-semibold">{code.code}</p>{code.description && <p className="mt-0.5 max-w-56 text-xs text-muted-foreground">{code.description}</p>}<div className="mt-1.5"><StatusBadge value={status} /></div></td>
             <td className="p-4 font-semibold tabular-nums">{Number(code.discount_percent)}%</td>
-            <td className="p-4"><div className="flex flex-wrap gap-1">{code.applicable_plans.map(p => <span key={p} className="rounded-md bg-primary/10 px-2 py-0.5 text-xs text-primary">{planLabel[p]}</span>)}</div></td>
+            <td className="p-4"><div className="flex flex-wrap gap-1">{code.applicable_plans.map(p => <span key={p} className="rounded-md bg-primary/10 px-2 py-0.5 text-xs text-primary">{planLabel[p]}</span>)}</div>
+              <p className="mt-1.5 whitespace-nowrap text-xs text-muted-foreground">{periodLabel(codePeriods(code))}</p></td>
             <td className="p-4 whitespace-nowrap"><p className="tabular-nums">{code.redemption_count} / {code.max_redemptions}</p>
               <div className="mt-1.5 h-1.5 w-24 overflow-hidden rounded-full bg-muted"><div className="h-full bg-primary" style={{ width: `${Math.min(100, (code.redemption_count / code.max_redemptions) * 100)}%` }} /></div></td>
             <td className="p-4 whitespace-nowrap text-xs"><p>{day(code.valid_from)}</p><p className="text-muted-foreground">to {day(code.valid_until)}</p></td>
@@ -251,6 +263,11 @@ export function CompanyPromoCodes() {
         <fieldset><legend className="text-sm font-medium">Applies to plans</legend>
           <div className="mt-2 flex flex-wrap gap-2">{PROMO_PLANS.map(plan => <label key={plan} className={`flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-2 text-sm ${form.plans.includes(plan) ? 'border-primary bg-primary/5' : 'border-border'}`}>
             <input type="checkbox" checked={form.plans.includes(plan)} disabled={busy} onChange={() => togglePlan(plan)} />{planLabel[plan]}</label>)}</div>
+        </fieldset>
+        <fieldset><legend className="text-sm font-medium">Applies to billing</legend>
+          <div className="mt-2 flex flex-wrap gap-2">{periodChoices.map(choice => <label key={choice.value} className={`flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-2 text-sm ${form.period === choice.value ? 'border-primary bg-primary/5' : 'border-border'}`}>
+            <input type="radio" name="promo-period" checked={form.period === choice.value} disabled={busy} onChange={() => setForm(f => ({ ...f, period: choice.value }))} />{choice.label}</label>)}</div>
+          <p className="mt-1.5 text-xs text-muted-foreground">Owners can only apply the code when paying for the selected billing period.</p>
         </fieldset>
         <div className="grid grid-cols-2 gap-3">
           <label className="block text-sm font-medium">Starts<input type="date" className={`${inputClass} mt-1`} value={form.validFrom} disabled={busy} required

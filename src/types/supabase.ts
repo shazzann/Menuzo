@@ -417,7 +417,7 @@ export interface Database {
       admin_list_promo_codes: { Args: Record<string, never>; Returns: AdminPromoCode[] }
       admin_list_promo_code_usage: { Args: { p_promo_code_id: string }; Returns: PromoCodeUsage[] }
       preview_promo_code: {
-        Args: { p_code: string; p_shop_id: string; p_plan: string }
+        Args: { p_code: string; p_shop_id: string; p_plan: string; p_period_id?: string | null }
         Returns: PromoPreview
       }
       submit_payment_request_with_promo: {
