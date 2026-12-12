@@ -26,7 +26,10 @@ import { CompanySettings } from '@/components/company-admin/CompanySettings';
 import { CompanyAuditLogs } from '@/components/company-admin/CompanyAuditLogs';
 import { CompanySystemHealth } from '@/components/company-admin/CompanySystemHealth';
 import { CompanyQrGenerator } from '@/components/company-admin/qr-generator';
+import { CompanyAdminsAccounts } from '@/components/company-admin/CompanyAdminsAccounts';
 import { clearQrShopCache } from '@/services/qr-generator.service';
+import { adminRoleLabel, canAccessSection, type AdminRole } from '@/lib/adminAccess';
+import { fetchAdminRole } from '@/services/admin-role.service';
 
 interface NavGroup {
   label: string;
@@ -117,6 +120,14 @@ const navGroups: NavGroup[] = [
     ],
   },
   {
+    label: 'Team',
+    icon: <Users className="w-4 h-4" />,
+    items: [
+      { label: 'Admins', section: 'admin-team', icon: <ShieldCheck className="w-4 h-4" /> },
+      { label: 'Accounts', section: 'accounts', icon: <Users className="w-4 h-4" /> },
+    ],
+  },
+  {
     label: 'System',
     icon: <Server className="w-4 h-4" />,
     items: [
@@ -134,6 +145,7 @@ export function CompanyAdminPage() {
   const [access, setAccess] = useState<'checking' | 'allowed' | 'denied'>('checking');
   const [accessError, setAccessError] = useState('');
   const [accessVersion, setAccessVersion] = useState(0);
+  const [role, setRole] = useState<AdminRole>('admin');
   useEffect(() => {
     let cancelled = false;
     const verifyAdmin = async () => {
@@ -146,7 +158,9 @@ export function CompanyAdminPage() {
           return;
         }
         if (!await CompanyBillingService.isAdmin()) throw { code: '42501' };
-        if (!cancelled) setAccess('allowed');
+        // Fall back to the limited view if the role cannot be read.
+        const adminRole = await fetchAdminRole().catch(() => 'admin' as const);
+        if (!cancelled) { setRole(adminRole); setAccess('allowed'); }
       } catch (err) {
         if (!cancelled) { setAccessError(companyBillingError(err)); setAccess('denied'); }
       }
@@ -167,7 +181,10 @@ export function CompanyAdminPage() {
   const [expandedGroups, setExpandedGroups] = useState<string[]>(['Billing', 'Business', 'Marketing & Tools']);
   const [searchOpen, setSearchOpen] = useState(false);
 
-  const currentSection = state.companyAdminSection;
+  const currentSection = canAccessSection(role, state.companyAdminSection) ? state.companyAdminSection : 'dashboard';
+  const visibleNavGroups = navGroups
+    .map((group) => ({ ...group, items: group.items.filter((item) => canAccessSection(role, item.section)) }))
+    .filter((group) => group.items.length > 0);
 
   const toggleGroup = (label: string) => {
     setExpandedGroups((prev) =>
@@ -244,6 +261,9 @@ export function CompanyAdminPage() {
         return <CompanySettings />;
       case 'audit-logs':
         return <CompanyAuditLogs />;
+      case 'admin-team':
+      case 'accounts':
+        return <CompanyAdminsAccounts key={currentSection} section={currentSection} />;
       case 'system-health':
         return <CompanySystemHealth />;
       default:
@@ -284,7 +304,7 @@ export function CompanyAdminPage() {
 
       {/* Navigation Groups */}
       <nav className="flex-1 overflow-y-auto px-3 py-2 scrollbar-hide">
-        {navGroups.map((group) => (
+        {visibleNavGroups.map((group) => (
           <div key={group.label} className="mb-1">
             <button
               onClick={() => toggleGroup(group.label)}
@@ -336,7 +356,7 @@ export function CompanyAdminPage() {
           </div>
           {!sidebarCollapsed && (
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium truncate">Super Admin</p>
+              <p className="text-sm font-medium truncate">{adminRoleLabel(role)}</p>
               <p className="text-[11px] text-muted-foreground truncate">{state.user?.email || 'admin@menuzo.com'}</p>
             </div>
           )}

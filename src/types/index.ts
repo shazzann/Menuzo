@@ -186,7 +186,9 @@ export type CompanyAdminSection =
   | 'settings-notifications'
   | 'audit-logs'
   | 'system-health'
-  | 'shop-detail';
+  | 'shop-detail'
+  | 'admin-team'
+  | 'accounts';
 
 export interface ManagedShop {
   id: string;
