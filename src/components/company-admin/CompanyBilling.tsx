@@ -93,6 +93,7 @@ export function CompanyBilling({ section }: { section: CompanyBillingSection }) 
       await CompanyBillingService.review(selected.id, decision, reason, slug, verified);
       toast.success(decision === 'approved' ? 'Payment approved. Subscription updated.' : 'Payment rejected. The customer can see your reason.');
       setSelected(null); setVersion(v => v + 1);
+      window.dispatchEvent(new Event('billing-requests-changed'));
     } catch (err) { setActionError(companyBillingError(err)); }
     finally { setBusy(false); }
   };

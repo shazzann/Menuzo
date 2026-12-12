@@ -181,6 +181,32 @@ export function CompanyAdminPage() {
   const [expandedGroups, setExpandedGroups] = useState<string[]>(['Billing', 'Business', 'Marketing & Tools']);
   const [searchOpen, setSearchOpen] = useState(false);
 
+  // Pending payment requests count for the sidebar badge. Polls, and refreshes
+  // when the tab regains focus or a request is reviewed.
+  const canSeeRequests = access === 'allowed' && canAccessSection(role, 'payment-requests');
+  const [pendingRequests, setPendingRequests] = useState(0);
+  useEffect(() => {
+    if (!canSeeRequests) return;
+    let cancelled = false;
+    const load = async () => {
+      try {
+        const data = await CompanyBillingService.requests('pending', '', 0);
+        if (!cancelled) setPendingRequests(Number(data?.total) || 0);
+      } catch { /* keep the last known count */ }
+    };
+    void load();
+    const timer = window.setInterval(load, 30_000);
+    const onVisible = () => { if (document.visibilityState === 'visible') void load(); };
+    document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('billing-requests-changed', load);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('billing-requests-changed', load);
+    };
+  }, [canSeeRequests]);
+
   const currentSection = canAccessSection(role, state.companyAdminSection) ? state.companyAdminSection : 'dashboard';
   const visibleNavGroups = navGroups
     .map((group) => ({ ...group, items: group.items.filter((item) => canAccessSection(role, item.section)) }))
@@ -310,9 +336,13 @@ export function CompanyAdminPage() {
               onClick={() => toggleGroup(group.label)}
               className="w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-semibold text-muted-foreground uppercase tracking-wider hover:text-foreground transition-colors"
             >
-              <div className="flex items-center gap-2">
+              <div className="relative flex items-center gap-2">
                 {group.icon}
                 {!sidebarCollapsed && <span>{group.label}</span>}
+                {/* Signal pending requests when the Billing list is hidden. */}
+                {group.label === 'Billing' && pendingRequests > 0 && (sidebarCollapsed || !expandedGroups.includes(group.label)) && (
+                  <span className="absolute -top-1 -left-1 w-2 h-2 rounded-full bg-red-500" aria-hidden="true" />
+                )}
               </div>
               {!sidebarCollapsed && (
                 expandedGroups.includes(group.label)
@@ -335,7 +365,14 @@ export function CompanyAdminPage() {
                   >
                     {item.icon}
                     <span className="flex-1 text-left">{item.label}</span>
-                    {item.badge && (
+                    {item.section === 'payment-requests' && pendingRequests > 0 ? (
+                      <span
+                        className="min-w-5 h-5 px-1.5 rounded-full bg-red-500 text-white text-[11px] font-semibold leading-5 text-center tabular-nums"
+                        aria-label={`${pendingRequests} pending payment requests`}
+                      >
+                        {pendingRequests > 99 ? '99+' : pendingRequests}
+                      </span>
+                    ) : item.badge && (
                       <span className="text-xs font-mono text-muted-foreground">
                         {item.badge}
                       </span>
