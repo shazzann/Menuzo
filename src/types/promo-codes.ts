@@ -4,12 +4,18 @@ export type PromoPlan = 'plus' | 'enterprise';
 
 export const PROMO_PLANS: readonly PromoPlan[] = ['plus', 'enterprise'];
 
+// Billing periods a promo code can discount (billing_periods ids).
+export type PromoPeriod = 'monthly' | 'yearly';
+
+export const PROMO_PERIODS: readonly PromoPeriod[] = ['monthly', 'yearly'];
+
 export type PromoCode = {
   id: string;
   code: string;
   description: string;
   discount_percent: number;
   applicable_plans: PromoPlan[];
+  applicable_periods: PromoPeriod[];
   max_redemptions: number;
   valid_from: string;
   valid_until: string;
@@ -27,6 +33,7 @@ export type PromoCodeInput = {
   description: string;
   discount_percent: number;
   applicable_plans: PromoPlan[];
+  applicable_periods: PromoPeriod[];
   max_redemptions: number;
   valid_from: string;
   valid_until: string;
@@ -56,6 +63,7 @@ export type PromoPreview = {
   code: string;
   discount_percent: number;
   valid_until: string;
+  applicable_periods?: PromoPeriod[];
 };
 
 export type PromoCodeStatus = 'active' | 'inactive' | 'scheduled' | 'expired' | 'exhausted';
