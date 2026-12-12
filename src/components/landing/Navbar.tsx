@@ -63,7 +63,7 @@ export function Navbar() {
           <div className="flex items-center z-10">
             {/* Light Mode Logo. The 240px files are plenty for a 32px-tall logo on a 3x screen. */}
             <img 
-              src="/logo/logo-light-sm.webp" 
+              src="/logo/logo-light-sm.webp" srcSet="/logo/logo-light-xs.webp 128w, /logo/logo-light-sm.webp 240w" sizes="64px" 
               alt="Menuzo" 
               width="240" 
               height="120" 
@@ -72,7 +72,7 @@ export function Navbar() {
             />
             {/* Dark Mode Logo. Lazy, so light-mode visitors never download it while it is hidden. */}
             <img 
-              src="/logo/logo-dark-sm.webp" 
+              src="/logo/logo-dark-sm.webp" srcSet="/logo/logo-dark-xs.webp 128w, /logo/logo-dark-sm.webp 240w" sizes="64px" 
               alt="Menuzo" 
               loading="lazy"
               width="240" 

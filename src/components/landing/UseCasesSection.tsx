@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from './lite-motion';
+import { phoneSrcSet } from './responsive-img';
 
 export function UseCasesSection() {
   const cases = [
@@ -147,6 +148,8 @@ export function UseCasesSection() {
                           loading="lazy"
                           decoding="async"
                           src={activeCase.image}
+                          srcSet={phoneSrcSet(activeCase.image)}
+                          sizes="(min-width: 1024px) 215px, (min-width: 640px) 205px, 190px"
                           alt={`Menuzo for ${activeCase.name}`}
                           className="w-full h-full object-cover object-top block relative z-0"
                           onError={(e) => {

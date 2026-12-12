@@ -59,8 +59,8 @@ const reducedMotion =
  * before the JavaScript runs. Hiding them again just to play an entrance animation would
  * make the page blink, so elements that are on screen when the prerendered page is first
  * hydrated stay as they are. Elements further down still animate when scrolled to.
- * LandingPage removes the root's data-prerendered attribute when it unmounts, so the
- * animations play normally on later visits within the app.
+ * LandingPage removes the root's data-prerendered attribute right after hydration, so
+ * sections mounted later never pay for the layout read below and animate as usual.
  */
 function skipEntrance(el: HTMLElement) {
   if (!document.getElementById('root')?.hasAttribute('data-prerendered')) return false;

@@ -27,5 +27,7 @@ writeFileSync(
   path.join(dist, 'index.html'),
   shell.replace(EMPTY_ROOT, `<div id="root" data-prerendered>${html}</div>`),
 );
-rmSync(path.join(root, 'dist-ssr'), { recursive: true, force: true });
+// The landing page starts loading its lower sections when its module runs; deleting the
+// SSR bundle before that import settles crashes the build, so clean up on exit instead.
+process.on('exit', () => rmSync(path.join(root, 'dist-ssr'), { recursive: true, force: true }));
 console.log(`Prerendered / into dist/index.html (${(html.length / 1024).toFixed(1)} KB of HTML); shell kept as dist/app.html`);

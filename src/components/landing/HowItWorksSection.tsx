@@ -1,6 +1,7 @@
 import { motion } from './lite-motion';
 import { ArrowRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { phoneSrcSet } from './responsive-img';
 
 export function HowItWorksSection() {
   const steps = [
@@ -114,6 +115,8 @@ export function HowItWorksSection() {
                         loading="lazy"
                         decoding="async"
                         src={item.image}
+                        srcSet={phoneSrcSet(item.image)}
+                        sizes="(min-width: 1024px) 280px, (min-width: 640px) 260px, 240px"
                         alt={item.title}
                         className="w-full h-full object-cover block relative z-0 select-none pointer-events-none"
                         onError={(e) => {

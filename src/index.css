@@ -180,6 +180,14 @@
   }
 }
 
+/* Landing sections under the hero: the browser skips layout and paint while one is off
+   screen. 'auto' remembers each section's real height once it has been shown.
+   BelowTheFold adds .cv-off before jumping to an anchor, so the jump uses real heights. */
+:root:not(.cv-off) .cv-auto {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 900px;
+}
+
 @layer utilities {
   .food-card {
     container-type: inline-size;
