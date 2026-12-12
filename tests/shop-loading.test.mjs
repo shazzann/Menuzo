@@ -319,4 +319,16 @@ test('browser back returns to the previous page and never to the sign-in pages',
   assert.equal(replace('admin-settings','login'),true,'Signed-out redirect');
   assert.equal(replace('landing','user-dashboard','#access_token=abc&refresh_token=def'),true,'Google sign-in return URL');
   assert.equal(replace('admin-settings','admin-settings'),true,'URL clean-up for the same page');
+  assert.equal(replace('company-admin-login','company-admin'),true,'Back from the admin console skips the admin login');
+  assert.equal(replace('company-admin','company-admin-login'),true,'Admin sign-out');
+});
+
+test('each admin console section has its own URL so refresh keeps it',()=>{
+  assert.equal(routes.parseShopRoute('/admin-portal/payment-requests').view,'company-admin');
+  assert.equal(routes.parseCompanyAdminSection('/admin-portal/payment-requests'),'payment-requests');
+  assert.equal(routes.parseCompanyAdminSection('/admin-portal/promo-codes/'),'promo-codes');
+  assert.equal(routes.parseCompanyAdminSection('/admin-portal'),null);
+  assert.equal(routes.parseCompanyAdminSection('/admin-portal/not-a-section'),null);
+  assert.equal(routes.companyAdminPath('dashboard'),'/admin-portal');
+  assert.equal(routes.companyAdminPath('payments'),'/admin-portal/payments');
 });

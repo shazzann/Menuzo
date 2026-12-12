@@ -3,7 +3,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { useApp } from '@/store';
 import type { AppState, View } from '@/types';
 import { getShopMenuSlug, replaceMenuSlug } from '@/lib/shopUrls';
-import { isOwnerShopView, isPublicShopView, parseCompanyAdminSection, parseShopRoute, shouldReplaceEntry } from '@/lib/shopRoutes';
+import { companyAdminPath, isOwnerShopView, isPublicShopView, parseCompanyAdminSection, parseShopRoute, shouldReplaceEntry } from '@/lib/shopRoutes';
 
 function getUrlForView(view: View, username: string, state: AppState, foodId?: string): string | null {
   switch (view) {
@@ -22,7 +22,7 @@ function getUrlForView(view: View, username: string, state: AppState, foodId?: s
     case 'seo-restaurant-menu': return '/restaurant-menu';
     case 'brand-book': return '/brand-book';
     case 'company-admin':
-      return state.companyAdminSection === 'qr-generator' ? '/admin-portal/qr-generator' : '/admin-portal';
+      return companyAdminPath(state.companyAdminSection);
     case 'company-admin-login': return '/admin-login';
     case 'customer-menu': return `/${username}`;
     case 'customer-shop-detail': return `/${username}/shop`;
@@ -59,11 +59,9 @@ export function RouterSync() {
       const route = parseShopRoute(location.pathname);
       if (state.currentView !== route.view) dispatch({ type: 'SET_VIEW', payload: route.view });
       if (route.view === 'company-admin') {
-        const adminSection = parseCompanyAdminSection?.(location.pathname);
-        if (adminSection && state.companyAdminSection !== adminSection) {
+        const adminSection = parseCompanyAdminSection(location.pathname) || 'dashboard';
+        if (state.companyAdminSection !== adminSection) {
           dispatch({ type: 'SET_COMPANY_ADMIN_SECTION', payload: adminSection });
-        } else if (!adminSection && state.companyAdminSection === 'qr-generator') {
-          dispatch({ type: 'SET_COMPANY_ADMIN_SECTION', payload: 'dashboard' });
         }
       }
       return;
@@ -93,8 +91,10 @@ export function RouterSync() {
       pendingPath.current = expected;
       lastPath.current = expected;
       const openingFood = route.view === 'customer-menu' && state.currentView === 'customer-food-detail';
+      // Moving between admin console sections adds a history entry, like moving between pages.
+      const changingAdminSection = route.view === 'company-admin' && state.currentView === 'company-admin';
       navigate(expected, {
-        replace: !openingFood && shouldReplaceEntry(route.view, state.currentView, location.hash),
+        replace: !openingFood && !changingAdminSection && shouldReplaceEntry(route.view, state.currentView, location.hash),
         state: openingFood ? { menuReturnPath: location.pathname } : null,
       });
     }

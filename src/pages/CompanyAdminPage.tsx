@@ -257,6 +257,7 @@ export function CompanyAdminPage() {
       case 'dashboard':
         return <CompanyDashboard />;
       case 'shops':
+      case 'shop-detail': // after a refresh no shop is selected, so show the list
       case 'shop-verification':
       case 'shop-requests':
         return <CompanyShopList />;
