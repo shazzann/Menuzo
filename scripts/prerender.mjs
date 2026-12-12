@@ -8,6 +8,7 @@
 import { copyFileSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import path from 'node:path';
+import Beasties from 'beasties';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dist = path.join(root, 'dist');
@@ -23,10 +24,30 @@ const { render } = await import(pathToFileURL(ssrEntry).href);
 const html = await render('/');
 if (!html.includes('<h1')) throw new Error('Prerendered landing page has no headline; refusing to ship it');
 
-writeFileSync(
-  path.join(dist, 'index.html'),
-  shell.replace(EMPTY_ROOT, `<div id="root" data-prerendered>${html}</div>`),
-);
+const page = shell.replace(EMPTY_ROOT, `<div id="root" data-prerendered>${html}</div>`);
+
+// Inline only the CSS rules the prerendered navbar and hero use, and load the full
+// stylesheet without blocking the first paint. The rules are picked by matching
+// selectors against this HTML, so it is matched with the dark class on <html> too:
+// otherwise dark-mode visitors would see the light hero until the stylesheet lands.
+const HTML_TAG = '<html lang="en">';
+if (!page.includes(HTML_TAG)) throw new Error(`dist/index.html has no ${HTML_TAG}`);
+const beasties = new Beasties({
+  path: dist,
+  publicPath: '/',
+  preload: 'swap',
+  inlineFonts: true,
+  preloadFonts: false, // index.html already preloads the two hero fonts
+  pruneSource: false, // dist/app.html and later pages still need the full file
+  logLevel: 'warn',
+});
+const critical = (await beasties.process(page.replace(HTML_TAG, '<html lang="en" class="dark">')))
+  // Beasties also adds its own attribute to the tag; put the original back.
+  .replace(/<html lang="en" class="dark"[^>]*>/, HTML_TAG);
+if (!critical.includes(HTML_TAG)) throw new Error('Could not restore the <html> tag');
+if (!critical.includes('<style')) throw new Error('No critical CSS was inlined');
+
+writeFileSync(path.join(dist, 'index.html'), critical);
 // The landing page starts loading its lower sections when its module runs; deleting the
 // SSR bundle before that import settles crashes the build, so clean up on exit instead.
 process.on('exit', () => rmSync(path.join(root, 'dist-ssr'), { recursive: true, force: true }));
