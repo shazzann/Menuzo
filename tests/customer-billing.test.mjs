@@ -25,6 +25,10 @@ function loadSource(path, dependencies = {}, globals = {}) {
     module,
     Date,
     require(name) {
+      // Services load the client through supabase-lazy; serve it from the '@/lib/supabase' stub.
+      if (name === '@/lib/supabase-lazy' && Object.hasOwn(dependencies, '@/lib/supabase')) {
+        return { getSupabase: async () => dependencies['@/lib/supabase'].supabase };
+      }
       assert.ok(Object.hasOwn(dependencies, name), `Unexpected dependency: ${name}`);
       return dependencies[name];
     },

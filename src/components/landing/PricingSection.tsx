@@ -2,7 +2,7 @@ import { Check, CheckCircle2, Minus, Sparkles, ArrowRight, XCircle } from 'lucid
 import { Button } from '@/components/ui/button';
 import { motion } from './lite-motion';
 import { useApp } from '@/store';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { BillingService } from '@/services/billing.service';
 import type { BillingPeriod, PlanPrice } from '@/types/billing';
 import { PricingService } from '@/services/pricing.service';
@@ -28,7 +28,21 @@ export function PricingSection() {
 
   const [periods, setPeriods] = useState<BillingPeriod[]>([]);
   const [planPrices, setPlanPrices] = useState<PlanPrice[]>([]);
+  // Live prices load when the section comes near the screen, not during the first page load.
+  // The fallback prices below show until they arrive.
+  const sectionRef = useRef<HTMLElement>(null);
+  const [nearScreen, setNearScreen] = useState(false);
   useEffect(() => {
+    const el = sectionRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') { setNearScreen(true); return; }
+    const observer = new IntersectionObserver(entries => {
+      if (entries.some(entry => entry.isIntersecting)) { setNearScreen(true); observer.disconnect(); }
+    }, { rootMargin: '1000px 0px' });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+  useEffect(() => {
+    if (!nearScreen) return;
     let cancelled = false;
     void BillingService.getPeriods().then(data => {
       if (!cancelled) setPeriods(data);
@@ -41,7 +55,7 @@ export function PricingSection() {
       // Fall back to the default prices below.
     });
     return () => { cancelled = true; };
-  }, []);
+  }, [nearScreen]);
 
   const priceFor = (plan: 'plus' | 'enterprise', periodId: 'monthly' | 'yearly') => {
     const row = planPrices.find(r => r.plan_slug === plan && r.period_id === periodId);
@@ -135,7 +149,7 @@ export function PricingSection() {
   ];
 
   return (
-    <section id="pricing" className="py-12 md:py-20 lg:py-24 px-4 bg-muted/20 relative overflow-hidden border-t border-border/50">
+    <section ref={sectionRef} id="pricing" className="py-12 md:py-20 lg:py-24 px-4 bg-muted/20 relative overflow-hidden border-t border-border/50">
       <div className="max-w-7xl mx-auto">
         <motion.div 
           initial={{ opacity: 0, y: 20 }}

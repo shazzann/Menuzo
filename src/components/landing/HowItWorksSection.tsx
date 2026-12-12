@@ -27,8 +27,8 @@ export function HowItWorksSection() {
   return (
     <section id="how-it-works" className="py-12 md:py-20 lg:py-24 px-4 bg-background relative overflow-hidden">
       {/* Decorative Blur Backgrounds */}
-      <div className="absolute top-40 right-[-20%] w-[600px] h-[600px] bg-primary/5 rounded-full blur-[120px] -z-10 pointer-events-none" />
-      <div className="absolute bottom-40 left-[-20%] w-[600px] h-[600px] bg-blue-500/5 rounded-full blur-[120px] -z-10 pointer-events-none" />
+      <div className="absolute top-40 right-[-20%] w-[600px] h-[600px] bg-[radial-gradient(closest-side,hsl(var(--primary)/0.05),transparent)] -z-10 pointer-events-none" />
+      <div className="absolute bottom-40 left-[-20%] w-[600px] h-[600px] bg-[radial-gradient(closest-side,rgb(59_130_246/0.05),transparent)] -z-10 pointer-events-none" />
 
       <div className="max-w-7xl mx-auto">
 

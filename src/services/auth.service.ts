@@ -1,4 +1,4 @@
-import { supabase } from '@/lib/supabase';
+import { getSupabase } from '@/lib/supabase-lazy';
 
 // Google's account picker names the site it returns to. Going to Google from our own
 // domain (instead of through Supabase's callback) makes it say menuzo.lk, not *.supabase.co.
@@ -26,6 +26,7 @@ async function completeGoogleRedirect(): Promise<string> {
   if (!nonce || params.get('state') !== state) return 'Google sign-in expired. Please try again.';
   if (params.has('error')) return params.get('error') === 'access_denied' ? '' : 'Could not sign in with Google. Please try again.';
   // Supabase hashes the raw nonce and checks it against the one Google put in the token.
+  const supabase = await getSupabase();
   const { error } = await supabase.auth.signInWithIdToken({ provider: 'google', token: params.get('id_token')!, nonce });
   return error ? error.message || 'Could not sign in with Google. Please try again.' : '';
 }
@@ -33,6 +34,7 @@ async function completeGoogleRedirect(): Promise<string> {
 export const AuthService = {
   // Shop owners sign up and sign in with Google only (enforced for shop creation in the database).
   async signInWithGoogle(returnPath = '/login') {
+    const supabase = await getSupabase();
     if (!GOOGLE_CLIENT_ID) {
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
@@ -69,6 +71,7 @@ export const AuthService = {
   },
 
   async signIn(email: string, password: string) {
+    const supabase = await getSupabase();
     const { data, error } = await supabase.auth.signInWithPassword({
       email,
       password
@@ -79,11 +82,13 @@ export const AuthService = {
   },
 
   async signOut() {
+    const supabase = await getSupabase();
     const { error } = await supabase.auth.signOut();
     if (error) throw error;
   },
 
   async getSession() {
+    const supabase = await getSupabase();
     const { data, error } = await supabase.auth.getSession();
     if (error) throw error;
     return data.session;

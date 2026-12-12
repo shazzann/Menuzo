@@ -1,4 +1,4 @@
-import { supabase } from '@/lib/supabase';
+import { getSupabase } from '@/lib/supabase-lazy';
 import type { Database } from '@/types/supabase';
 import { analyticsDates } from '@/lib/shopAnalytics';
 
@@ -7,6 +7,7 @@ type ShopUpdate = Database['public']['Tables']['shops']['Update'];
 
 export const RestaurantService = {
   async createRestaurant(userId: string, name: string, email: string, username: string) {
+    const supabase = await getSupabase();
     // Recreate the owner's profile if it was deleted, or the insert fails on shops_user_id_fkey.
     const { error: profileError } = await supabase.rpc('ensure_my_profile');
     if (profileError) throw profileError;
@@ -33,6 +34,7 @@ export const RestaurantService = {
   },
 
   async getRestaurantByUserId(userId: string) {
+    const supabase = await getSupabase();
     const { data, error } = await supabase
       .from('shops')
       .select('*')
@@ -46,12 +48,14 @@ export const RestaurantService = {
   },
 
   async getShopMenuUrl(shopId: string) {
+    const supabase = await getSupabase();
     const { data, error } = await supabase.rpc('get_shop_menu_url', { p_shop_id: shopId });
     if (error && error.code !== 'PGRST202' && error.code !== '42883') throw error;
     return data;
   },
 
   async getRestaurantByUsername(username: string) {
+    const supabase = await getSupabase();
     const canonical = await supabase.rpc('resolve_menu_shop_url', { p_slug: username.toLowerCase() });
     if (!canonical.error) return canonical.data || null;
     if (canonical.error.code !== 'PGRST202' && canonical.error.code !== '42883') throw canonical.error;
@@ -73,6 +77,7 @@ export const RestaurantService = {
   },
 
   async updateRestaurant(shopId: string, updates: ShopUpdate) {
+    const supabase = await getSupabase();
     const { data, error } = await supabase
       .from('shops')
       .update(updates)
@@ -85,6 +90,7 @@ export const RestaurantService = {
   },
 
   async getShopDailyStats(shopId: string) {
+    const supabase = await getSupabase();
     const dates = analyticsDates('month');
 
     const { data, error } = await supabase

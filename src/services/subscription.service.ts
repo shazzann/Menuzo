@@ -1,4 +1,4 @@
-import { supabase } from '@/lib/supabase';
+import { getSupabase } from '@/lib/supabase-lazy';
 import {
   subscriptionFromProfile,
   getPlanLimits,
@@ -13,6 +13,7 @@ import type { User } from '@/types';
 // and src/lib/subscription.ts.
 export const SubscriptionService = {
   async getSubscription(userId: string): Promise<User['subscription']> {
+    const supabase = await getSupabase();
     const { data, error } = await supabase.from('profiles')
       .select('subscription_plan, subscription_status, subscription_expires_at')
       .eq('id', userId).maybeSingle();

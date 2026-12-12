@@ -27,7 +27,8 @@ export function ThemeProvider({
   ...props
 }: ThemeProviderProps) {
   const [theme, setTheme] = useState<Theme>(
-    () => (localStorage.getItem(storageKey) as Theme) || defaultTheme
+    // No localStorage while the landing page is prerendered at build time.
+    () => (typeof localStorage === 'undefined' ? null : localStorage.getItem(storageKey) as Theme) || defaultTheme
   )
 
   useEffect(() => {

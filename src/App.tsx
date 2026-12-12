@@ -34,6 +34,7 @@ import { useEffect, useState } from 'react';
 import { watchAuthSession } from '@/lib/authSession';
 import { SwitchAccountButton } from '@/components/shared/SwitchAccountButton';
 import { BrowserRouter, useLocation } from 'react-router-dom';
+import type { ComponentType, ReactNode } from 'react';
 import { RouterSync } from '@/components/shared/RouterSync';
 import { PublicDataLoader } from '@/components/shared/PublicDataLoader';
 import { AdminDataLoader } from '@/components/shared/AdminDataLoader';
@@ -205,11 +206,16 @@ function AppContent() {
   }
 }
 
-function App() {
+export interface AppProps {
+  /** The build-time prerender (src/entry-server.tsx) passes a static router; the browser uses the real one. */
+  Router?: ComponentType<{ children: ReactNode }>;
+}
+
+function App({ Router = BrowserRouter }: AppProps) {
   return (
     <ThemeProvider defaultTheme="light" storageKey="vite-ui-theme">
       <AppProvider>
-        <BrowserRouter>
+        <Router>
           <RouterSync />
           <OnlinePresenceTracker />
           <PublicDataLoader />
@@ -220,7 +226,7 @@ function App() {
           <PlanVisibilityLoader />
           <ShopThemeApplier />
           <AppContent />
-        </BrowserRouter>
+        </Router>
         {/* Top of the screen, clear of bottom navigation and the theme action bar. */}
         <Toaster position="top-center" />
       </AppProvider>

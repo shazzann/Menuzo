@@ -1,4 +1,4 @@
-import { supabase } from '@/lib/supabase';
+import { getSupabase } from '@/lib/supabase-lazy';
 import type {
   BankTransferSettings,
   BillingPeriod,
@@ -11,6 +11,7 @@ import type {
 
 export const BillingService = {
   async getPeriods(): Promise<BillingPeriod[]> {
+    const supabase = await getSupabase();
     const { data, error } = await supabase
       .from('billing_periods')
       .select('*')
@@ -22,12 +23,14 @@ export const BillingService = {
   },
 
   async getPlanPrices(): Promise<PlanPrice[]> {
+    const supabase = await getSupabase();
     const { data, error } = await supabase.from('plan_prices').select('*');
     if (error) throw error;
     return data || [];
   },
 
   async setPlanPrice(plan: PaidPlanSlug, periodId: string, amount: number): Promise<PlanPrice> {
+    const supabase = await getSupabase();
     const { data, error } = await supabase.rpc('admin_set_plan_price', {
       p_plan_slug: plan, p_period_id: periodId, p_amount: amount,
     });
@@ -37,6 +40,7 @@ export const BillingService = {
   },
 
   async getBankDetails(): Promise<BankTransferSettings | null> {
+    const supabase = await getSupabase();
     const { data, error } = await supabase
       .from('bank_transfer_settings')
       .select('*')
@@ -48,6 +52,7 @@ export const BillingService = {
   },
 
   async getRequests(shopId: string): Promise<PaymentRequest[]> {
+    const supabase = await getSupabase();
     const { data, error } = await supabase
       .from('billing_payment_requests')
       .select('*')
@@ -60,6 +65,7 @@ export const BillingService = {
   },
 
   async getCustomUrl(shopId: string): Promise<ShopCustomUrl | null> {
+    const supabase = await getSupabase();
     const { data, error } = await supabase
       .from('shop_custom_urls')
       .select('*')
@@ -71,6 +77,7 @@ export const BillingService = {
   },
 
   async submitRequest(input: SubmitPaymentRequestInput): Promise<PaymentRequest> {
+    const supabase = await getSupabase();
     if (input.promoCode) {
       const { data, error } = await supabase.rpc('submit_payment_request_with_promo', {
         p_shop_id: input.shopId,

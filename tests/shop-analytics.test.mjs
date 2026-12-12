@@ -11,7 +11,7 @@ function load(path, deps = {}, globals = {}) {
   const source = readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
   const { outputText } = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX } });
   const module = { exports: {} };
-  vm.runInNewContext(outputText, { module, exports: module.exports, Date: FixedDate, Intl, ...globals, require(name) { assert.ok(name in deps, name); return deps[name]; } });
+  vm.runInNewContext(outputText, { module, exports: module.exports, Date: FixedDate, Intl, ...globals, require(name) { if (name === '@/lib/supabase-lazy' && '@/lib/supabase' in deps) return { getSupabase: async () => deps['@/lib/supabase'].supabase }; assert.ok(name in deps, name); return deps[name]; } });
   return module.exports;
 }
 const analytics = load('src/lib/shopAnalytics.ts');

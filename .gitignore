@@ -1,4 +1,5 @@
 node_modules
+dist-ssr
 .env
 supabase/production/configure_billing.sql
 .release-billing/

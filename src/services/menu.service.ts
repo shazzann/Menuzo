@@ -1,4 +1,4 @@
-import { supabase } from '@/lib/supabase';
+import { getSupabase } from '@/lib/supabase-lazy';
 import type { Database } from '@/types/supabase';
 
 type FoodItemInsert = Database['public']['Tables']['food_items']['Insert'];
@@ -8,6 +8,7 @@ type FoodItemOptionRow = Database['public']['Tables']['food_item_options']['Row'
 
 export const MenuService = {
   async getMenuByShopId(shopId: string) {
+    const supabase = await getSupabase();
     const { data: foodItems, error: itemsError } = await supabase
       .from('food_items')
       .select('*')
@@ -45,6 +46,7 @@ export const MenuService = {
   },
 
   async getItemOptions(foodItemId: string): Promise<FoodItemOptionRow[]> {
+    const supabase = await getSupabase();
     try {
       const { data, error } = await supabase
         .from('food_item_options')
@@ -73,6 +75,7 @@ export const MenuService = {
       display_order?: number;
     }>
   ) {
+    const supabase = await getSupabase();
     const { error: deleteError } = await supabase
       .from('food_item_options')
       .delete()
@@ -105,12 +108,14 @@ export const MenuService = {
 
   // Items customers cannot see because the shop is over the Free plan limits.
   async getPlanHiddenItemIds(shopId: string): Promise<string[]> {
+    const supabase = await getSupabase();
     const { data, error } = await supabase.rpc('plan_hidden_food_item_ids', { p_shop_id: shopId });
     if (error) throw error;
     return (data || []) as string[];
   },
 
   async addMenuItem(item: FoodItemInsert) {
+    const supabase = await getSupabase();
     const { data, error } = await supabase
       .from('food_items')
       .insert(item)
@@ -122,6 +127,7 @@ export const MenuService = {
   },
 
   async updateMenuItem(itemId: string, updates: FoodItemUpdate) {
+    const supabase = await getSupabase();
     const { data, error } = await supabase
       .from('food_items')
       .update(updates)
@@ -134,6 +140,7 @@ export const MenuService = {
   },
 
   async deleteMenuItem(itemId: string) {
+    const supabase = await getSupabase();
     const { error } = await supabase
       .from('food_items')
       .delete()
