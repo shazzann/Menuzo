@@ -12,6 +12,7 @@
     "test:themes": "node --test tests/shop-themes.test.mjs",
     "test:qr": "node --test tests/qr-export.test.mjs",
     "test:qr-generator": "node --test tests/qr-generator.test.mjs",
+    "test:admin-access": "node --test tests/admin-access.test.mjs",
     "test:analytics": "node --test tests/shop-analytics.test.mjs tests/shop-stats-refresh.test.mjs",
     "test:shop-loading": "node --test tests/shop-loading.test.mjs",
     "test:urls": "node --test tests/shop-urls.test.mjs tests/shop-loading.test.mjs",
