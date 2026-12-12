@@ -1,5 +1,6 @@
 import { motion } from './lite-motion';
 import { useEffect, useRef, useState } from 'react';
+import { phoneSrcSet } from './responsive-img';
 
 const mobilePreviews = [
   "/Landing/opt/mobile1.webp",
@@ -158,6 +159,8 @@ export function FeaturesSection() {
                       loading="lazy"
                       decoding="async"
                       src={src}
+                      srcSet={phoneSrcSet(src)}
+                      sizes="(min-width: 768px) 240px, 220px"
                       alt={`Mobile Preview ${(idx % mobilePreviews.length) + 1}`}
                       className="w-full h-full object-cover block relative z-0 select-none pointer-events-none"
                       onError={(e) => {

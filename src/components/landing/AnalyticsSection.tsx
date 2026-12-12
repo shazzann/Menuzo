@@ -51,7 +51,7 @@ export function AnalyticsSection() {
               {/* Card Container */}
               <div className="rounded-[2rem] bg-[#090A0C] border border-white/10 p-4 sm:p-6 shadow-2xl overflow-hidden backdrop-blur-xl">
                 <img 
-                  src="/Landing/opt/analytics.webp" 
+                  src="/Landing/opt/analytics.webp" width="365" height="381" decoding="async" 
                   alt="Menuzo Shop Performance Analytics" 
                   className="w-full h-auto object-contain rounded-xl select-none"
                   loading="lazy"

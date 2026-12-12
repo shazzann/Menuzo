@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useSyncExternalStore } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { Navbar } from '@/components/landing/Navbar';
 import { HeroSection } from '@/components/landing/HeroSection';
 
@@ -23,8 +23,14 @@ export interface LandingPageProps {
 
 export function LandingPage({ heroHeadline }: LandingPageProps = {}) {
   const showSections = useSectionsReady();
-  // After leaving the prerendered page, animations play as usual (see lite-motion.tsx).
-  useEffect(() => () => document.getElementById('root')?.removeAttribute('data-prerendered'), []);
+  // The footer waits for the last section, so it never shows up halfway down the page.
+  const [sectionsComplete, setSectionsComplete] = useState(false);
+  const onSectionsComplete = useCallback(() => setSectionsComplete(true), []);
+  // Hydration is done once this runs, so the hero has already kept its prerendered look
+  // and everything mounted from now on animates as usual (see lite-motion.tsx).
+  useEffect(() => {
+    document.getElementById('root')?.removeAttribute('data-prerendered');
+  }, []);
 
   const placeholder = <div className="min-h-screen" aria-hidden="true" />;
   return (
@@ -34,11 +40,11 @@ export function LandingPage({ heroHeadline }: LandingPageProps = {}) {
         <HeroSection headline={heroHeadline} />
         {showSections ? (
           <Suspense fallback={placeholder}>
-            <BelowTheFold />
+            <BelowTheFold onComplete={onSectionsComplete} />
           </Suspense>
         ) : placeholder}
       </main>
-      {showSections && (
+      {sectionsComplete && (
         <Suspense fallback={null}>
           <Footer />
         </Suspense>

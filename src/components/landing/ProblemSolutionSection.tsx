@@ -1,5 +1,6 @@
 import { motion } from './lite-motion';
 import { ArrowRight, Sparkles, Zap, TrendingUp, Paintbrush, ArrowDown, Smartphone, AlertCircle, Ban } from 'lucide-react';
+import { liveDemoSrcSet } from './responsive-img';
 
 export function ProblemSolutionSection() {
 
@@ -167,7 +168,7 @@ export function ProblemSolutionSection() {
                 <img 
                   loading="lazy" 
                   decoding="async" 
-                  src="/Landing/opt/live-demo-half.webp" 
+                  src="/Landing/opt/live-demo-half.webp" srcSet={liveDemoSrcSet} sizes="(min-width: 768px) 380px, 78vw" 
                   alt="Menuzo Live Demo" 
                   className="w-full h-full object-cover object-top rounded-b-[1.7rem] rounded-t-2xl mt-4"
                 />
