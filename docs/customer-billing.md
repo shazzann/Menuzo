@@ -104,8 +104,12 @@ Approval locks the request and owner profile, uses the request's stored months,
 and activates/extends the paid subscription atomically with optional URL
 assignment and an audit event. Active renewals extend from the existing expiry;
 otherwise they start at approval. An existing Enterprise plan is preserved.
-Repeat reviews are rejected, and an already-approved transfer reference cannot
-be reused for the same owner. A URL collision rolls back the entire approval;
+Repeat reviews are rejected. A transfer reference can appear on more than one
+approved payment for the same owner, because customers often type the same text
+every month. When it does, the list tags the request "Used before" and the review
+form lists the earlier approved payments with that reference; check the bank shows
+a separate credit before approving. The approval's audit event records
+`reused_transfer_reference`. A URL collision rolls back the entire approval;
 choose another URL or leave it blank to retain the current URL and assign later.
 Rejection requires a customer-visible reason and does not alter paid access.
 

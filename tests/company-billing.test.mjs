@@ -113,6 +113,34 @@ test('rejecting a payment does not ask for a referral', async () => {
   find(page.render(), n => n.type === 'select' && n.props.value === 'approved').props.onChange({ target: { value: 'rejected' } });
   assert.equal(find(page.render(), n => n.type === 'select' && n.props['aria-label'] === 'Referral for this customer'), undefined);
 });
+test('a reused transfer reference is flagged and warned about, but can still be approved', async () => {
+  const earlier = { id: 'request-0', shop_name: 'Test Cafe', amount: 15000, currency: 'LKR', transferred_on: '2025-09-29', reviewed_at: '2025-09-30T10:00:00Z' };
+  const page = harness({ rows: [{ ...request, reused_reference_approvals: [earlier] }] });
+  await page.ready(); await new Promise(resolve => setImmediate(resolve));
+  assert.match(page.html(), /BANK-111<span[^>]*>Used before<\/span>/);
+  find(page.render(), n => textOf(n) === 'Review payment' && n.props.onClick).props.onClick();
+  let tree = page.render();
+  const warning = find(tree, n => n.props.role === 'alert');
+  assert.ok(warning, 'Expected a reused-reference warning');
+  const text = textOf(warning);
+  assert.match(text, /This transfer reference was used before/);
+  assert.match(text, /an approved payment with the same reference/);
+  assert.match(text, /LKR 15000 · transferred 2025-09-29/);
+  assert.match(text, /separate credit/);
+  find(tree,n => n.props.type === 'checkbox').props.onChange({ target: { checked: true } });
+  find(page.render(),n => n.type === 'select' && n.props['aria-label'] === 'Referral for this customer').props.onChange({ target: { value: 'menuzo' } });
+  tree = page.render();
+  assert.equal(find(tree,n => n.props.type === 'submit').props.disabled,false);
+  await find(tree,n => n.type === 'form').props.onSubmit({ preventDefault() {} });
+  assert.deepEqual(page.calls.filter(call => call[0] !== 'list'),[['request-1','approved','','test-cafe',true,'menuzo']]);
+});
+test('a new transfer reference shows no warning', async () => {
+  const page = harness({ rows: [{ ...request, reused_reference_approvals: [] }] });
+  await page.ready(); await new Promise(resolve => setImmediate(resolve));
+  assert.doesNotMatch(page.html(), /Used before/);
+  find(page.render(), n => textOf(n) === 'Review payment' && n.props.onClick).props.onClick();
+  assert.equal(find(page.render(), n => n.props.role === 'alert'), undefined);
+});
 test('payment list shows each referral and filters by the chosen referral', async () => {
   const page = harness({ rows: [{ ...request, referral_source: 'hbs' }, { ...request, id: 'request-2', referral_source: null }] });
   await page.ready(); await new Promise(resolve => setImmediate(resolve));

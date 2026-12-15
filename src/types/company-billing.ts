@@ -7,6 +7,16 @@ export type AdminPaymentRequest = PaymentRequest & {
   owner_email: string;
   reviewed_by: string | null;
   activated_until: string | null;
+  /** Other approved payments from this owner with the same transfer reference (payment list only). */
+  reused_reference_approvals?: ReusedReferenceApproval[];
+};
+export type ReusedReferenceApproval = {
+  id: string;
+  shop_name: string | null;
+  amount: number;
+  currency: string;
+  transferred_on: string;
+  reviewed_at: string | null;
 };
 export type AdminShopSubscription = {
   shop_id: string;

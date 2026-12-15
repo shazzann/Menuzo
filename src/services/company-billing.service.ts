@@ -103,7 +103,7 @@ export const CompanyBillingService = {
 export function companyBillingError(error: unknown) {
   const detail = error as { code?: string; message?: string };
   if (detail?.code === '42501') return 'Your account does not have active company admin access.';
-  if (detail?.code === '23505') return 'This URL or transfer reference is already in use. Refresh and check before trying again.';
+  if (detail?.code === '23505') return 'This URL is already in use. Refresh and check before trying again.';
   if (detail?.code === 'P0001') return detail.message || 'Please check the details and try again.';
   if (detail?.code === 'PGRST202') return 'The company billing database update is not available yet.';
   return 'Unable to complete this operation. Refresh to check the latest status before trying again.';

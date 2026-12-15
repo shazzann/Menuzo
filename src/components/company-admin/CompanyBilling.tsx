@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { RefreshCw, Search, CreditCard, ExternalLink } from 'lucide-react';
+import { RefreshCw, Search, CreditCard, ExternalLink, AlertTriangle } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -156,7 +156,7 @@ export function CompanyBilling({ section }: { section: CompanyBillingSection }) 
         <tbody>{isPayments ? requests.map(request => <tr key={request.id} className="border-t border-border">
           <td className="p-4"><p className="font-medium">{request.shop_name}</p><p className="text-xs text-muted-foreground">{request.owner_email}</p></td>
           <td className="p-4"><p>{formatPaymentAmount(request.amount, request.currency)}</p><p className="text-xs text-muted-foreground">{request.period_label} · {request.months} months</p></td>
-          <td className="p-4 break-all">{request.transfer_reference}<p className="text-xs text-muted-foreground">{request.transferred_on}</p></td>
+          <td className="p-4 break-all">{request.transfer_reference}{!!request.reused_reference_approvals?.length && <span className="ml-2 inline-flex rounded-full bg-amber-500/10 px-2 py-0.5 text-xs font-medium text-amber-600">Used before</span>}<p className="text-xs text-muted-foreground">{request.transferred_on}</p></td>
           <td className={`p-4 whitespace-nowrap ${request.referral_source ? '' : 'text-muted-foreground'}`}>{referralName(request.referral_source)}</td>
           <td className="p-4"><Status value={request.status} /></td><td className="p-4"><Button size="sm" variant="outline" onClick={() => openRequest(request)}>{request.status === 'pending' ? 'Review payment' : 'View details'}</Button></td>
         </tr>) : shops.map(shop => <tr key={shop.shop_id} className="border-t border-border">
@@ -185,6 +185,15 @@ export function CompanyBilling({ section }: { section: CompanyBillingSection }) 
           <div><dt className="text-muted-foreground">Status</dt><dd><Status value={selected.status} /></dd></div>
           {selected.customer_note && <div className="col-span-2"><dt className="text-muted-foreground">Customer note</dt><dd className="whitespace-pre-wrap break-words">{selected.customer_note}</dd></div>}
         </dl>
+        {!!selected.reused_reference_approvals?.length && <div role="alert" className="flex gap-3 rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm">
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+          <div className="space-y-2">
+            <p className="font-medium">This transfer reference was used before</p>
+            <p>This owner has {selected.reused_reference_approvals.length === 1 ? 'an approved payment' : `${selected.reused_reference_approvals.length} approved payments`} with the same reference:</p>
+            <ul className="list-disc space-y-1 pl-5">{selected.reused_reference_approvals.map(match => <li key={match.id}>{formatPaymentAmount(match.amount, match.currency)} · transferred {match.transferred_on} · approved {date(match.reviewed_at)}{match.shop_name ? ` · ${match.shop_name}` : ''}</li>)}</ul>
+            {selected.status === 'pending' && <p>Customers often reuse the same reference, so this can be a genuine new payment. Before approving, check your bank shows a separate credit for this transfer.</p>}
+          </div>
+        </div>}
         {selected.status === 'pending' ? <>
           <p className="text-sm text-muted-foreground">Check the receipt in your WhatsApp conversation and confirm the credit in your bank account. Match the shop, payer, amount, transfer date, and reference before approving.</p>
           <label className="block text-sm font-medium">Decision<select className={`${inputClass} mt-1`} value={decision} disabled={busy} onChange={e => setDecision(e.target.value as typeof decision)}><option value="approved">Approve payment</option><option value="rejected">Reject payment</option></select></label>
