@@ -47,10 +47,21 @@ export type PaymentRequest = {
   promo_code?: string | null;
   promo_discount_percent?: number | null;
   original_amount?: number | null;
+  /** How the customer came to Menuzo (referral_sources id), set by the admin on approval. */
+  referral_source?: string | null;
   status: 'pending' | 'approved' | 'rejected';
   rejection_reason: string | null;
   created_at: string;
   reviewed_at: string | null;
+};
+
+/** Where a customer came from (Menuzo, HBS, Demo / Test, ...), chosen by the admin on approval. */
+export type ReferralSource = {
+  id: string;
+  label: string;
+  sort_order: number;
+  is_active: boolean;
+  created_at: string;
 };
 
 export type ShopCustomUrl = {

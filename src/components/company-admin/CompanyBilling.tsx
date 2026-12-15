@@ -7,6 +7,7 @@ import { CompanyBillingService, companyBillingError } from '@/services/company-b
 import { endOfSriLankaDay, formatPaymentAmount, sriLankaDateInput } from '@/lib/billing';
 import { CompanyShopBillingDetail } from './CompanyShopBillingDetail';
 import type { AdminPaymentRequest, AdminShopSubscription, CompanyBillingSection } from '@/types/company-billing';
+import type { ReferralSource } from '@/types/billing';
 
 const titles = { 'payment-requests': 'Payment Requests', payments: 'Payments', subscriptions: 'Subscriptions', 'shop-urls': 'Shop URLs' };
 const inputClass = 'w-full rounded-xl border border-border bg-background px-3 py-2 text-sm';
@@ -33,6 +34,9 @@ export function CompanyBilling({ section }: { section: CompanyBillingSection }) 
   const isPayments = section === 'payment-requests' || section === 'payments';
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState(section === 'payments' ? 'approved' : 'pending');
+  // 'all', 'none' (no referral recorded) or a referral source id.
+  const [referral, setReferral] = useState('all');
+  const [referralSources, setReferralSources] = useState<ReferralSource[]>([]);
   const [offset, setOffset] = useState(0);
   const [version, setVersion] = useState(0);
   const [requests, setRequests] = useState<AdminPaymentRequest[]>([]);
@@ -47,6 +51,8 @@ export function CompanyBilling({ section }: { section: CompanyBillingSection }) 
   const [reason, setReason] = useState('');
   const [slug, setSlug] = useState('');
   const [verified, setVerified] = useState(false);
+  // Where the customer came from, chosen by the admin when approving.
+  const [reviewReferral, setReviewReferral] = useState('');
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState('');
   // Subscription row action: suspend/restore, revoke (end now), or change the end date.
@@ -56,12 +62,22 @@ export function CompanyBilling({ section }: { section: CompanyBillingSection }) 
   const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
+    if (!isPayments) return;
+    let cancelled = false;
+    CompanyBillingService.referralSources().then(rows => { if (!cancelled) setReferralSources(rows); }).catch(() => {});
+    return () => { cancelled = true; };
+  }, [isPayments]);
+  // Until the referral list loads (or if the database predates it), approval works without one.
+  const activeReferrals = referralSources.filter(source => source.is_active);
+  const referralName = (id?: string | null) => id ? referralSources.find(source => source.id === id)?.label || id : 'Not set';
+
+  useEffect(() => {
     let cancelled = false;
     const timer = window.setTimeout(async () => {
       setLoading(true); setError('');
       try {
         if (isPayments) {
-          const data = await CompanyBillingService.requests(status, query, offset);
+          const data = await CompanyBillingService.requests(status, query, offset, referral);
           if (!cancelled) { setRequests(data.rows); setTotal(data.total); }
         } else {
           const data = await CompanyBillingService.subscriptions(query, offset);
@@ -74,11 +90,11 @@ export function CompanyBilling({ section }: { section: CompanyBillingSection }) 
       }
     }, 200);
     return () => { cancelled = true; window.clearTimeout(timer); };
-  }, [isPayments, status, query, offset, version]);
+  }, [isPayments, status, referral, query, offset, version]);
 
   const openRequest = (request: AdminPaymentRequest) => {
     setSelected(request); setDecision('approved'); setReason('');
-    setSlug(request.requested_slug || ''); setVerified(false); setActionError('');
+    setSlug(request.requested_slug || ''); setVerified(false); setReviewReferral(''); setActionError('');
   };
   const openShop = (shop: AdminShopSubscription, action: ShopAction = 'status') => {
     setEditing(shop); setShopAction(action); setReason(''); setSlug(shop.slug || ''); setActionError('');
@@ -90,7 +106,7 @@ export function CompanyBilling({ section }: { section: CompanyBillingSection }) 
     if (!selected || busy) return;
     setBusy(true); setActionError('');
     try {
-      await CompanyBillingService.review(selected.id, decision, reason, slug, verified);
+      await CompanyBillingService.review(selected.id, decision, reason, slug, verified, reviewReferral);
       toast.success(decision === 'approved' ? 'Payment approved. Subscription updated.' : 'Payment rejected. The customer can see your reason.');
       setSelected(null); setVersion(v => v + 1);
       window.dispatchEvent(new Event('billing-requests-changed'));
@@ -126,16 +142,22 @@ export function CompanyBilling({ section }: { section: CompanyBillingSection }) 
       {isPayments && <select aria-label="Payment status" className={`${inputClass} w-auto`} value={status} onChange={e => { setLoading(true); setStatus(e.target.value); setOffset(0); }}>
         <option value="pending">Pending</option><option value="approved">Approved</option><option value="rejected">Rejected</option><option value="all">All payments</option>
       </select>}
+      {isPayments && referralSources.length > 0 && <select aria-label="Referral" className={`${inputClass} w-auto`} value={referral} onChange={e => { setLoading(true); setReferral(e.target.value); setOffset(0); }}>
+        <option value="all">All referrals</option>
+        {referralSources.map(source => <option key={source.id} value={source.id}>{source.label}</option>)}
+        <option value="none">Not set</option>
+      </select>}
     </div>
     {error ? <div role="alert" className="rounded-xl border border-destructive/30 p-5 text-destructive">{error} <Button variant="outline" onClick={() => setVersion(v => v + 1)}>Retry</Button></div>
       : loading ? <p role="status" className="p-10 text-center text-muted-foreground">Loading billing records…</p>
       : total === 0 ? <div className="rounded-2xl border border-dashed p-12 text-center"><h2 className="font-semibold">No matching records</h2><p className="mt-2 text-sm text-muted-foreground">{isPayments ? 'Customer verification requests will appear here after submission.' : 'Try another search or add a shop first.'}</p></div>
       : <div className="overflow-x-auto rounded-2xl border border-border bg-card"><table className="w-full text-left text-sm">
-        <thead className="bg-muted/40 text-muted-foreground"><tr><th className="p-4">Shop / owner</th>{isPayments ? <><th className="p-4">Payment</th><th className="p-4">Transfer reference</th><th className="p-4">Status</th></> : <><th className="p-4">Subscription</th><th className="p-4">Expires</th><th className="p-4">Custom URL</th></>}<th className="p-4">Actions</th></tr></thead>
+        <thead className="bg-muted/40 text-muted-foreground"><tr><th className="p-4">Shop / owner</th>{isPayments ? <><th className="p-4">Payment</th><th className="p-4">Transfer reference</th><th className="p-4">Referral</th><th className="p-4">Status</th></> : <><th className="p-4">Subscription</th><th className="p-4">Expires</th><th className="p-4">Custom URL</th></>}<th className="p-4">Actions</th></tr></thead>
         <tbody>{isPayments ? requests.map(request => <tr key={request.id} className="border-t border-border">
           <td className="p-4"><p className="font-medium">{request.shop_name}</p><p className="text-xs text-muted-foreground">{request.owner_email}</p></td>
           <td className="p-4"><p>{formatPaymentAmount(request.amount, request.currency)}</p><p className="text-xs text-muted-foreground">{request.period_label} · {request.months} months</p></td>
           <td className="p-4 break-all">{request.transfer_reference}<p className="text-xs text-muted-foreground">{request.transferred_on}</p></td>
+          <td className={`p-4 whitespace-nowrap ${request.referral_source ? '' : 'text-muted-foreground'}`}>{referralName(request.referral_source)}</td>
           <td className="p-4"><Status value={request.status} /></td><td className="p-4"><Button size="sm" variant="outline" onClick={() => openRequest(request)}>{request.status === 'pending' ? 'Review payment' : 'View details'}</Button></td>
         </tr>) : shops.map(shop => <tr key={shop.shop_id} className="border-t border-border">
           <td className="p-4"><p className="font-medium">{shop.shop_name}</p><p className="text-xs text-muted-foreground">{shop.owner_email}</p></td>
@@ -155,6 +177,7 @@ export function CompanyBilling({ section }: { section: CompanyBillingSection }) 
           <div><dt className="text-muted-foreground">Purchased period</dt><dd>{selected.period_label} ({selected.months} months)</dd></div>
           <div><dt className="text-muted-foreground">Payer</dt><dd>{selected.payer_name}</dd></div>
           <div><dt className="text-muted-foreground">Transfer date</dt><dd>{selected.transferred_on}</dd></div>
+          <div><dt className="text-muted-foreground">Referral</dt><dd>{referralName(selected.referral_source)}</dd></div>
           {selected.promo_code && <div className="col-span-2"><dt className="text-muted-foreground">Promo code</dt><dd><span className="font-mono">{selected.promo_code}</span> ({Number(selected.promo_discount_percent)}% off). The amount above is what the customer should have transferred.</dd></div>}
           <div className="col-span-2"><dt className="text-muted-foreground">Transfer reference</dt><dd className="break-all">{selected.transfer_reference}</dd></div>
           <div className="col-span-2"><dt className="text-muted-foreground">Request ID</dt><dd className="break-all">{selected.id}</dd></div>
@@ -168,11 +191,16 @@ export function CompanyBilling({ section }: { section: CompanyBillingSection }) 
           {decision === 'approved' ? <>
             <label className="block text-sm font-medium">Custom URL (optional)<input className={`${inputClass} mt-1`} value={slug} disabled={busy} maxLength={50} pattern="[a-z0-9]+(-[a-z0-9]+)*" minLength={3} onChange={e => setSlug(e.target.value.toLowerCase())} placeholder="your-shop" /></label>
             <p className="text-xs text-muted-foreground">Requested: {selected.requested_slug || 'None'}. Leave blank to keep the current URL. If the requested URL is taken, choose another or assign it later.</p>
+            {activeReferrals.length > 0 && <><label className="block text-sm font-medium">Referral<select aria-label="Referral for this customer" className={`${inputClass} mt-1`} required value={reviewReferral} disabled={busy} onChange={e => setReviewReferral(e.target.value)}>
+              <option value="" disabled>Select referral</option>
+              {activeReferrals.map(source => <option key={source.id} value={source.id}>{source.label}</option>)}
+            </select></label>
+            <p className="text-xs text-muted-foreground">Menuzo if the customer came to us directly, HBS for partner referrals, Demo / Test for test accounts.</p></>}
             <label className="flex items-start gap-2 text-sm"><input className="mt-1" type="checkbox" checked={verified} disabled={busy} required onChange={e => setVerified(e.target.checked)} />I verified the receipt and confirmed that this bank transfer was received.</label>
             <p className="text-xs text-muted-foreground">Approval adds {selected.months} months from the active expiry, or from today if expired. Paid access applies to this owner's shops.</p>
           </> : <label className="block text-sm font-medium">Reason shown to the customer<textarea className={`${inputClass} mt-1`} required minLength={3} maxLength={1000} value={reason} disabled={busy} onChange={e => setReason(e.target.value)} /></label>}
           {actionError && <p role="alert" className="text-sm text-destructive">{actionError}</p>}
-          <Button className="w-full" variant={decision === 'rejected' ? 'destructive' : 'default'} disabled={busy || (decision === 'approved' && !verified)} type="submit">{busy ? 'Saving…' : decision === 'approved' ? 'Confirm approval & activate subscription' : 'Confirm rejection'}</Button>
+          <Button className="w-full" variant={decision === 'rejected' ? 'destructive' : 'default'} disabled={busy || (decision === 'approved' && (!verified || (activeReferrals.length > 0 && !reviewReferral)))} type="submit">{busy ? 'Saving…' : decision === 'approved' ? 'Confirm approval & activate subscription' : 'Confirm rejection'}</Button>
         </> : <div className="space-y-2 text-sm"><p>Reviewed: {date(selected.reviewed_at)}</p>{selected.reviewed_by && <p className="break-all">Reviewer: {selected.reviewed_by}</p>}{selected.activated_until && <p>Activated until: {date(selected.activated_until)}</p>}{selected.rejection_reason && <p className="whitespace-pre-wrap">Rejection reason: {selected.rejection_reason}</p>}</div>}
       </form>}
     </DialogContent></Dialog>

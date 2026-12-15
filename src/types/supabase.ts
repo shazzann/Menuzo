@@ -1,4 +1,4 @@
-import type { BankTransferSettings, BillingPeriod, PaymentRequest, PlanPrice, ShopCustomUrl } from './billing';
+import type { BankTransferSettings, BillingPeriod, PaymentRequest, PlanPrice, ReferralSource, ShopCustomUrl } from './billing';
 import type { AdminPaymentRequest, AdminShopSubscription, BillingPage, ShopBillingDetails } from './company-billing';
 import type { AdminPromoCode, PromoCode, PromoCodeUsage, PromoPlan, PromoPreview } from './promo-codes';
 import type { AdminPlan, AdminPlanInput } from './plans';
@@ -92,6 +92,12 @@ export interface Database {
         Row: BillingPeriod
         Insert: Omit<BillingPeriod, 'active'> & { active?: boolean }
         Update: Partial<BillingPeriod>
+        Relationships: []
+      }
+      referral_sources: {
+        Row: ReferralSource
+        Insert: Omit<ReferralSource, 'sort_order' | 'is_active' | 'created_at'> & Partial<Pick<ReferralSource, 'sort_order' | 'is_active' | 'created_at'>>
+        Update: Partial<ReferralSource>
         Relationships: []
       }
       plan_prices: {
@@ -489,7 +495,7 @@ export interface Database {
       plan_hidden_food_item_ids: { Args: { p_shop_id: string }; Returns: string[] }
       admin_shop_theme_usage: { Args: Record<string, never>; Returns: { theme_id: string; shop_count: number }[] }
       admin_list_billing_requests: {
-        Args: { p_status: string; p_query: string; p_offset: number }
+        Args: { p_status: string; p_query: string; p_offset: number; p_referral_source?: string }
         Returns: BillingPage<AdminPaymentRequest>
       }
       admin_list_shop_subscriptions: {
@@ -497,7 +503,7 @@ export interface Database {
         Returns: BillingPage<AdminShopSubscription>
       }
       admin_review_billing_payment: {
-        Args: { p_request_id: string; p_decision: string; p_reason: string | null; p_custom_slug: string | null; p_receipt_verified: boolean }
+        Args: { p_request_id: string; p_decision: string; p_reason: string | null; p_custom_slug: string | null; p_receipt_verified: boolean; p_referral_source?: string | null }
         Returns: PaymentRequest
       }
       admin_change_subscription_status: {

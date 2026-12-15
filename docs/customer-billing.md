@@ -130,6 +130,23 @@ Shop history uses the additional migration
 to validate it, then `apply --migration shop-history` to publish only this
 migration. The history API is read-only and requires active company admin access.
 
+## Referral source
+
+Customers do not choose a referral. When a company admin approves a payment
+request, they must pick a **Referral** from a dropdown: Menuzo (came to us
+directly), HBS (partner referral) or Demo / Test. The choice is saved on the
+request as `referral_source`; rejected requests have none. Admins see it in a
+Referral column, in the payment details and in each shop's payment history, and
+can filter Payment Requests and Payments by referral, including "Not set" for
+requests reviewed before this feature.
+
+The choices live in the `referral_sources` table (migration
+`20261215000001_payment_referral_sources.sql`), readable only by company admins.
+Add a dealer or partner by inserting a row (`id`, `label`, `sort_order`); set
+`is_active = false` to hide one from approval while keeping it in the filter.
+Run the migration before deploying the frontend: until the list loads, the
+review form hides the dropdown and approves without a referral.
+
 ## Custom URLs
 
 Permanent `shops.username` menu links and existing QR codes stay valid. Paid

@@ -8,13 +8,21 @@ export const CompanyBillingService = {
     if (error) throw error;
     return data === true;
   },
-  async requests(status: string, query: string, offset: number) {
+  /** referral: 'all', 'none' (no source recorded) or a referral_sources id. */
+  async requests(status: string, query: string, offset: number, referral = 'all') {
     const supabase = await getSupabase();
     const { data, error } = await supabase.rpc('admin_list_billing_requests', {
-      p_status: status, p_query: query.trim(), p_offset: offset,
+      p_status: status, p_query: query.trim(), p_offset: offset, p_referral_source: referral,
     });
     if (error) throw error;
     return data;
+  },
+  /** All referral sources, including inactive ones, for the admin filter. */
+  async referralSources() {
+    const supabase = await getSupabase();
+    const { data, error } = await supabase.from('referral_sources').select('*').order('sort_order');
+    if (error) throw error;
+    return data || [];
   },
   async subscriptions(query: string, offset: number) {
     const supabase = await getSupabase();
@@ -24,11 +32,13 @@ export const CompanyBillingService = {
     if (error) throw error;
     return data;
   },
-  async review(id: string, decision: 'approved' | 'rejected', reason: string, slug: string, receiptVerified: boolean) {
+  /** referral: the referral_sources id the admin picked; required by the server to approve. */
+  async review(id: string, decision: 'approved' | 'rejected', reason: string, slug: string, receiptVerified: boolean, referral = '') {
     const supabase = await getSupabase();
     const { data, error } = await supabase.rpc('admin_review_billing_payment', {
       p_request_id: id, p_decision: decision, p_reason: reason.trim() || null,
       p_custom_slug: slug.trim().toLowerCase() || null, p_receipt_verified: receiptVerified,
+      ...(decision === 'approved' && referral ? { p_referral_source: referral } : {}),
     });
     if (error) throw error;
     return data;

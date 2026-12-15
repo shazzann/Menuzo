@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { CompanyBillingService, companyBillingError } from '@/services/company-billing.service';
 import { formatPaymentAmount } from '@/lib/billing';
 import type { ShopBillingDetails } from '@/types/company-billing';
+import type { ReferralSource } from '@/types/billing';
 import { hasPlanFeature } from '@/lib/subscription';
 
 const date = (value: string | null) => value ? new Date(value).toLocaleString() : '—';
@@ -15,6 +16,13 @@ export function CompanyShopBillingDetail({ shopId }: { shopId: string }) {
   const [result, setResult] = useState<ShopBillingDetails | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [referralSources, setReferralSources] = useState<ReferralSource[]>([]);
+
+  useEffect(() => {
+    let cancelled = false;
+    CompanyBillingService.referralSources().then(rows => { if (!cancelled) setReferralSources(rows); }).catch(() => {});
+    return () => { cancelled = true; };
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -68,6 +76,7 @@ export function CompanyShopBillingDetail({ shopId }: { shopId: string }) {
                 <div><dt className="text-muted-foreground">Payer</dt><dd>{payment.payer_name}</dd></div>
                 <div><dt className="text-muted-foreground">Transfer date</dt><dd>{payment.transferred_on}</dd></div>
                 <div><dt className="text-muted-foreground">Purchased duration</dt><dd>{payment.months} months</dd></div>
+                <div><dt className="text-muted-foreground">Referral</dt><dd>{payment.referral_source ? referralSources.find(source => source.id === payment.referral_source)?.label || payment.referral_source : 'Not set'}</dd></div>
                 <div><dt className="text-muted-foreground">Reviewed</dt><dd>{date(payment.reviewed_at)}</dd></div>
                 {payment.activated_until && <div className="sm:col-span-2"><dt className="text-muted-foreground">Expiry granted by this payment</dt><dd>{date(payment.activated_until)}</dd></div>}
                 {payment.rejection_reason && <div className="sm:col-span-2"><dt className="text-muted-foreground">Rejection reason</dt><dd className="whitespace-pre-wrap break-words">{payment.rejection_reason}</dd></div>}

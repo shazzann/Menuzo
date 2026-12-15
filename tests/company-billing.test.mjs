@@ -55,13 +55,19 @@ function find(node, predicate) {
     return find(node.props.children,predicate);
   }
 }
+const referralSources = [
+  { id: 'menuzo', label: 'Menuzo', sort_order: 1, is_active: true },
+  { id: 'hbs', label: 'HBS', sort_order: 2, is_active: true },
+  { id: 'demo', label: 'Demo / Test', sort_order: 3, is_active: true },
+];
 function harness(options = {}) {
   const states = [], effects = [], timers = [], calls = [];
   let index = 0, mounted = false;
   const Wrapper = ({ children }) => React.createElement('div',null,children);
   const Button = ({ children, variant: _variant, size: _size, ...props }) => React.createElement('button',props,children);
   const service = {
-    requests: async () => { if (options.loadError) throw options.loadError; return { rows: options.rows || [request], total: (options.rows || [request]).length }; },
+    requests: async (...args) => { calls.push(['list', ...args]); if (options.loadError) throw options.loadError; return { rows: options.rows || [request], total: (options.rows || [request]).length }; },
+    referralSources: async () => referralSources,
     subscriptions: async () => ({ rows: options.shops || [], total: (options.shops || []).length }),
     review: async (...args) => { calls.push(args); if (options.reviewError) throw options.reviewError; },
     revokeSubscription: async (...args) => { calls.push(['revoke', ...args]); },
@@ -82,18 +88,70 @@ function harness(options = {}) {
   const render = () => { index = 0; const tree = CompanyBilling({ section: options.section || 'payment-requests' }); mounted = true; return tree; };
   return { render, html: () => renderToStaticMarkup(render()), calls, async ready() { render(); effects.forEach(fn => fn()); for (const fn of timers) await fn(); } };
 }
-test('review UI requires receipt confirmation and sends the chosen request decision', async () => {
-  const page = harness(); await page.ready();
+test('review UI requires receipt confirmation and a referral, and sends both with the decision', async () => {
+  const page = harness(); await page.ready(); await new Promise(resolve => setImmediate(resolve));
   assert.match(page.html(), /Test Cafe/);
   find(page.render(), n => textOf(n) === 'Review payment' && n.props.onClick)?.props.onClick();
   let tree = page.render();
   assert.equal(find(tree,n => n.props.type === 'submit').props.disabled,true);
   find(tree,n => n.props.type === 'checkbox').props.onChange({ target: { checked: true } });
   tree = page.render();
+  assert.equal(find(tree,n => n.props.type === 'submit').props.disabled,true, 'a referral is required to approve');
+  const referral = find(tree,n => n.type === 'select' && n.props['aria-label'] === 'Referral for this customer');
+  assert.ok(referral, 'Expected the referral dropdown in the review form');
+  assert.equal(referral.props.required, true);
+  assert.match(renderToStaticMarkup(referral), /Select referral.*Menuzo.*HBS.*Demo \/ Test/);
+  referral.props.onChange({ target: { value: 'hbs' } });
+  tree = page.render();
   assert.equal(find(tree,n => n.props.type === 'submit').props.disabled,false);
   await find(tree,n => n.type === 'form').props.onSubmit({ preventDefault() {} });
-  assert.deepEqual(page.calls,[['request-1','approved','','test-cafe',true]]);
+  assert.deepEqual(page.calls.filter(call => call[0] !== 'list'),[['request-1','approved','','test-cafe',true,'hbs']]);
 });
+test('rejecting a payment does not ask for a referral', async () => {
+  const page = harness(); await page.ready(); await new Promise(resolve => setImmediate(resolve));
+  find(page.render(), n => textOf(n) === 'Review payment' && n.props.onClick).props.onClick();
+  find(page.render(), n => n.type === 'select' && n.props.value === 'approved').props.onChange({ target: { value: 'rejected' } });
+  assert.equal(find(page.render(), n => n.type === 'select' && n.props['aria-label'] === 'Referral for this customer'), undefined);
+});
+test('payment list shows each referral and filters by the chosen referral', async () => {
+  const page = harness({ rows: [{ ...request, referral_source: 'hbs' }, { ...request, id: 'request-2', referral_source: null }] });
+  await page.ready(); await new Promise(resolve => setImmediate(resolve));
+  const html = page.html();
+  assert.match(html, /<th[^>]*>Referral<\/th>/);
+  assert.match(html, /<td[^>]*>HBS<\/td>/);
+  assert.match(html, /<td[^>]*>Not set<\/td>/);
+  const filter = find(page.render(), n => n.type === 'select' && n.props['aria-label'] === 'Referral');
+  assert.ok(filter, 'Expected the referral filter');
+  assert.match(renderToStaticMarkup(filter), /All referrals.*Menuzo.*HBS.*Demo \/ Test.*Not set/);
+  assert.deepEqual(page.calls[0], ['list', 'pending', '', 0, 'all']);
+  filter.props.onChange({ target: { value: 'demo' } });
+  assert.equal(find(page.render(), n => n.type === 'select' && n.props['aria-label'] === 'Referral').props.value, 'demo');
+});
+
+test('admin review service sends the referral only with approvals', async () => {
+  const calls = [];
+  const { CompanyBillingService: service } = load('src/services/company-billing.service.ts', {
+    '@/lib/supabase': { supabase: { rpc: async (name, args) => { calls.push(plain(args)); return { data: {} }; } } },
+  });
+  await service.review('request', 'approved', '', '', true, 'demo');
+  await service.review('request', 'rejected', 'No credit', '', false, 'demo');
+  assert.equal(calls[0].p_referral_source, 'demo');
+  assert.equal('p_referral_source' in calls[1], false);
+});
+
+test('admin payment list service sends the referral filter', async () => {
+  const calls = [];
+  const { CompanyBillingService: service } = load('src/services/company-billing.service.ts', {
+    '@/lib/supabase': { supabase: { rpc: async (name, args) => { calls.push([name, plain(args)]); return { data: { rows: [], total: 0 } }; } } },
+  });
+  await service.requests('approved', ' cafe ', 50, 'hbs');
+  await service.requests('all', '', 0);
+  assert.deepEqual(calls, [
+    ['admin_list_billing_requests', { p_status: 'approved', p_query: 'cafe', p_offset: 50, p_referral_source: 'hbs' }],
+    ['admin_list_billing_requests', { p_status: 'all', p_query: '', p_offset: 0, p_referral_source: 'all' }],
+  ]);
+});
+
 test('failed approval keeps the review open and shows the server error', async () => {
   const page = harness({ reviewError: { message: 'This request has already been reviewed.' } }); await page.ready();
   find(page.render(),n => textOf(n) === 'Review payment' && n.props.onClick).props.onClick();
@@ -142,7 +200,7 @@ function historyHarness(fetch) {
     'react/jsx-runtime': jsx, 'lucide-react': icons, '@/components/ui/button': { Button },
     '@/lib/billing': { formatPaymentAmount: (amount,currency) => `${currency} ${amount}` },
     '@/lib/subscription': load('src/lib/subscription.ts', {}),
-    '@/services/company-billing.service': { CompanyBillingService: { shopBilling: async (...args) => { calls.push(args); return fetch(...args); } }, companyBillingError: error => error.message },
+    '@/services/company-billing.service': { CompanyBillingService: { shopBilling: async (...args) => { calls.push(args); return fetch(...args); }, referralSources: async () => referralSources }, companyBillingError: error => error.message },
   });
   function render() { stateIndex=0; effectIndex=0; return CompanyShopBillingDetail({shopId:'shop-id'}); }
   return {
@@ -155,6 +213,7 @@ const historyData = { shop: { shop_name:'History Cafe',owner_email:'owner@exampl
 test('shop history displays payment details and paginates before resetting filters', async () => {
   const page=historyHarness(async () => historyData); await page.settle();
   assert.match(page.html(),/History Cafe/); assert.match(page.html(),/BANK-111/); assert.match(page.html(),/Expiry granted by this payment/);
+  assert.match(page.html(),/Referral<\/dt><dd>Not set/);
   find(page.render(),n => textOf(n)==='Next payments' && n.props.onClick).props.onClick(); await page.settle();
   assert.deepEqual(page.calls.at(-1),['shop-id','all',50]);
   find(page.render(),n => n.type==='select').props.onChange({target:{value:'rejected'}}); await page.settle();
