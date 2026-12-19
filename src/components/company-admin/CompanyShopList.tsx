@@ -1,32 +1,19 @@
 import { useState, useEffect } from 'react';
 import { useApp } from '@/store';
-import { supabase } from '@/lib/supabase';
 import type { ManagedShop } from '@/types';
 import {
-  Search, Filter, Download, Upload, RefreshCw, LayoutGrid, List,
-  Eye, Pencil, Pause, Trash2, MessageSquare, MapPin,
-  Star, CheckCircle2, XCircle, Clock, ChevronDown,
+  Search, Filter, Download, Upload, RefreshCw, LayoutGrid, List, Eye, ChevronDown,
 } from 'lucide-react';
 import { getShopThemeStyles } from '@/lib/themeUtils';
-
-const statusColors: Record<string, string> = {
-  active: 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20',
-  inactive: 'bg-slate-500/10 text-slate-500 border-slate-500/20',
-  suspended: 'bg-red-500/10 text-red-500 border-red-500/20',
-  trial: 'bg-amber-500/10 text-amber-500 border-amber-500/20',
-  expired: 'bg-orange-500/10 text-orange-500 border-orange-500/20',
-};
-
-const planColors: Record<string, string> = {
-  free: 'bg-slate-500/10 text-slate-500',
-  starter: 'bg-blue-500/10 text-blue-500',
-  plus: 'bg-orange-500/10 text-orange-500',
-  pro: 'bg-orange-500/10 text-orange-500',
-  enterprise: 'bg-violet-500/10 text-violet-500',
-};
+import { CompanyBillingService } from '@/services/company-billing.service';
+import { toManagedShop } from '@/lib/shop-cards';
+import { usePlanCatalog } from '@/lib/plan-catalog';
+import { planLabel } from '@/lib/subscription';
+import { ShopCard, ShopPlanBadge, ShopStatusBadge } from './ShopCard';
 
 export function CompanyShopList() {
   const { dispatch } = useApp();
+  const planCatalog = usePlanCatalog();
   const [viewMode, setViewMode] = useState<'grid' | 'table'>('grid');
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
@@ -34,69 +21,42 @@ export function CompanyShopList() {
   const [showFilters, setShowFilters] = useState(false);
   const [shops, setShops] = useState<ManagedShop[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-
-  const fetchShops = async () => {
-    setIsLoading(true);
-    try {
-      const { data, error } = await supabase
-        .from('shops')
-        .select(`
-          *,
-          theme,
-          profiles:user_id (
-            email,
-            subscription_plan,
-            subscription_status,
-            subscription_expires_at
-          ),
-          food_items ( count )
-        `);
-      
-      if (error) throw error;
-
-      const mappedShops: ManagedShop[] = ((data as any) || []).map((shop: any) => {
-        const profile = Array.isArray(shop.profiles) ? shop.profiles[0] : shop.profiles;
-        const itemsCount = shop.food_items?.[0]?.count || 0;
-        return {
-          id: shop.id,
-          name: shop.name || 'Unnamed Shop',
-          owner: profile?.email ? profile.email.split('@')[0] : 'Shop Owner',
-          ownerEmail: profile?.email || shop.email || '',
-          phone: shop.contact_number || 'No Phone',
-          location: shop.location || 'No location',
-          plan: (profile?.subscription_plan || 'free') as ManagedShop['plan'],
-          status: (profile?.subscription_status || 'active') as ManagedShop['status'],
-          revenue: 0,
-          menuItems: itemsCount,
-          rating: 5.0,
-          verified: true,
-          createdAt: new Date(shop.created_at).toLocaleDateString(),
-          expiresAt: profile?.subscription_expires_at ? new Date(profile.subscription_expires_at).toLocaleDateString() : 'Never',
-          logo: shop.logo || '',
-          banner: shop.banner || '',
-          theme: shop.theme || { primary: '#FB8500', secondary: '#1C1E22', accent: '#FB8500' },
-          qrScans: 0,
-          visitors: 0
-        };
-      });
-      setShops(mappedShops);
-    } catch (err) {
-      console.error('Failed to fetch shops', err);
-    } finally {
-      setIsLoading(false);
-    }
-  };
+  const [loadError, setLoadError] = useState('');
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
-    fetchShops();
-  }, []);
+    let cancelled = false;
+    CompanyBillingService.shopCards()
+      .then(rows => {
+        if (cancelled) return;
+        const now = Date.now();
+        setShops(rows.map(row => toManagedShop(row, now)));
+        setLoadError('');
+      })
+      .catch(err => {
+        if (cancelled) return;
+        console.error('Failed to fetch shops', err);
+        setLoadError('Could not load shops. Check your connection and try Refresh.');
+      })
+      .finally(() => { if (!cancelled) setIsLoading(false); });
+    return () => { cancelled = true; };
+  }, [reloadKey]);
 
+  const fetchShops = () => {
+    setIsLoading(true);
+    setReloadKey(key => key + 1);
+  };
+
+  // Plans in the catalog, plus any plan a shop still has that the catalog does not list.
+  const planOptions = [...new Set([...planCatalog.map(plan => plan.slug), ...shops.map(shop => shop.plan)])];
+
+  const query = searchQuery.trim().toLowerCase();
   const filtered = shops.filter((shop) => {
-    const matchSearch = shop.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      shop.owner.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      shop.location.toLowerCase().includes(searchQuery.toLowerCase());
+    const matchSearch = !query || shop.name.toLowerCase().includes(query) ||
+      shop.owner.toLowerCase().includes(query) ||
+      shop.location.toLowerCase().includes(query);
     const matchStatus = statusFilter === 'all' || shop.status === statusFilter;
-    const matchPlan = planFilter === 'all' || shop.plan === planFilter || (planFilter === 'plus' && shop.plan === 'pro');
+    const matchPlan = planFilter === 'all' || shop.plan === planFilter;
     return matchSearch && matchStatus && matchPlan;
   });
 
@@ -120,8 +80,12 @@ export function CompanyShopList() {
           <button className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-muted/30 hover:bg-muted/50 text-sm transition-colors">
             <Upload className="w-4 h-4" /> Import
           </button>
-          <button className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-muted/30 hover:bg-muted/50 text-sm transition-colors">
-            <RefreshCw className="w-4 h-4" /> Refresh
+          <button
+            onClick={fetchShops}
+            disabled={isLoading}
+            className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-muted/30 hover:bg-muted/50 text-sm transition-colors disabled:opacity-60"
+          >
+            <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} /> Refresh
           </button>
         </div>
       </div>
@@ -178,10 +142,8 @@ export function CompanyShopList() {
               >
                 <option value="all">All Status</option>
                 <option value="active">Active</option>
-                <option value="inactive">Inactive</option>
-                <option value="trial">Trial</option>
-                <option value="suspended">Suspended</option>
                 <option value="expired">Expired</option>
+                <option value="suspended">Suspended</option>
               </select>
             </div>
             <div className="flex flex-col gap-1.5">
@@ -192,10 +154,9 @@ export function CompanyShopList() {
                 className="bg-muted/30 border border-border/50 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30"
               >
                 <option value="all">All Plans</option>
-                <option value="free">Free</option>
-                <option value="plus">Plus</option>
-                <option value="pro">Pro</option>
-                <option value="enterprise">Enterprise</option>
+                {planOptions.map(slug => (
+                  <option key={slug} value={slug}>{planLabel(slug)}</option>
+                ))}
               </select>
             </div>
           </div>
@@ -208,102 +169,16 @@ export function CompanyShopList() {
           <RefreshCw className="w-8 h-8 text-primary animate-spin" />
           <p className="text-sm text-muted-foreground">Loading shops...</p>
         </div>
+      ) : loadError ? (
+        <div className="rounded-2xl border border-red-500/20 bg-red-500/5 p-6 text-center text-sm text-red-500">{loadError}</div>
+      ) : filtered.length === 0 ? (
+        <div className="rounded-2xl border border-border/50 bg-card/80 p-10 text-center text-sm text-muted-foreground">
+          {shops.length === 0 ? 'No shops yet.' : 'No shops match your search or filters.'}
+        </div>
       ) : viewMode === 'grid' ? (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
           {filtered.map((shop) => (
-            <div
-              key={shop.id}
-              className="group bg-background text-foreground border border-border/50 rounded-2xl overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:border-primary hover:shadow-xl hover:shadow-primary/20"
-              style={getShopThemeStyles(shop.theme)}
-            >
-              {/* Card Header */}
-              <div className="relative h-24 bg-gradient-to-br from-primary/20 to-primary/5">
-                {shop.banner && (
-                  <img src={shop.banner} alt="Banner" className="absolute inset-0 w-full h-full object-cover opacity-80 mix-blend-overlay" />
-                )}
-                <div className="absolute top-3 right-3 flex items-center gap-2 z-10">
-                  <span className={`px-2 py-0.5 rounded-full text-[11px] font-medium border ${statusColors[shop.status]}`}>
-                    {shop.status}
-                  </span>
-                  {shop.verified && (
-                    <div className="w-5 h-5 rounded-full bg-blue-500 flex items-center justify-center">
-                      <CheckCircle2 className="w-3 h-3 text-white" />
-                    </div>
-                  )}
-                </div>
-                <div className="absolute -bottom-6 left-4 z-10">
-                  {shop.logo ? (
-                    <div className="w-14 h-14 rounded-xl shadow-lg border-4 border-card overflow-hidden bg-card">
-                      <img src={shop.logo} alt="Logo" className="w-full h-full object-cover" />
-                    </div>
-                  ) : (
-                    <div className="w-14 h-14 rounded-xl flex items-center justify-center text-primary-foreground text-lg font-bold shadow-lg border-4 border-card bg-primary">
-                      {shop.name.charAt(0)}
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              {/* Card Body */}
-              <div className="pt-8 px-4 pb-4">
-                <div className="flex items-start justify-between mb-2">
-                  <div>
-                    <h3 className="font-semibold text-sm">{shop.name}</h3>
-                    <p className="text-xs text-muted-foreground">{shop.owner}</p>
-                  </div>
-                  <span className={`px-2 py-0.5 rounded-full text-[11px] font-medium ${planColors[shop.plan]}`}>
-                    {shop.plan}
-                  </span>
-                </div>
-
-                <div className="flex items-center gap-1.5 text-xs text-muted-foreground mb-3">
-                  <MapPin className="w-3 h-3" />
-                  {shop.location}
-                </div>
-
-                <div className="grid grid-cols-3 gap-2 mb-3">
-                  <div className="text-center p-2 rounded-lg bg-card">
-                    <p className="text-xs text-muted-foreground">Revenue</p>
-                    <p className="text-sm font-semibold text-emerald-500">${shop.revenue.toLocaleString()}</p>
-                  </div>
-                  <div className="text-center p-2 rounded-lg bg-card">
-                    <p className="text-xs text-muted-foreground">Items</p>
-                    <p className="text-sm font-semibold">{shop.menuItems}</p>
-                  </div>
-                  <div className="text-center p-2 rounded-lg bg-card">
-                    <p className="text-xs text-muted-foreground">Rating</p>
-                    <p className="text-sm font-semibold flex items-center justify-center gap-0.5">
-                      <Star className="w-3 h-3 text-amber-500 fill-amber-500" />
-                      {shop.rating}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground mb-3">
-                  <Clock className="w-3 h-3" />
-                  Expires: {shop.expiresAt}
-                </div>
-
-                {/* Actions */}
-                <div className="flex items-center gap-1.5 pt-3 border-t border-border/50">
-                  <button
-                    onClick={() => openShopDetail(shop)}
-                    className="flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg bg-primary text-primary-foreground text-xs font-medium transition-colors hover:brightness-110"
-                  >
-                    <Eye className="w-3.5 h-3.5" /> View
-                  </button>
-                  <button className="p-2 rounded-lg hover:bg-muted/50 text-muted-foreground transition-colors">
-                    <Pencil className="w-3.5 h-3.5" />
-                  </button>
-                  <button className="p-2 rounded-lg hover:bg-muted/50 text-muted-foreground transition-colors">
-                    <MessageSquare className="w-3.5 h-3.5" />
-                  </button>
-                  <button className="p-2 rounded-lg hover:bg-red-500/10 text-muted-foreground hover:text-red-500 transition-colors">
-                    <Pause className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              </div>
-            </div>
+            <ShopCard key={shop.id} shop={shop} onView={openShopDetail} />
           ))}
         </div>
       ) : (
@@ -316,10 +191,10 @@ export function CompanyShopList() {
                   <th className="text-left text-xs font-semibold text-muted-foreground py-3 px-4">Shop</th>
                   <th className="text-left text-xs font-semibold text-muted-foreground py-3 px-4">Owner</th>
                   <th className="text-left text-xs font-semibold text-muted-foreground py-3 px-4">Location</th>
-                  <th className="text-left text-xs font-semibold text-muted-foreground py-3 px-4">Revenue</th>
+                  <th className="text-left text-xs font-semibold text-muted-foreground py-3 px-4">Monthly Views</th>
+                  <th className="text-left text-xs font-semibold text-muted-foreground py-3 px-4">Categories</th>
                   <th className="text-left text-xs font-semibold text-muted-foreground py-3 px-4">Plan</th>
                   <th className="text-left text-xs font-semibold text-muted-foreground py-3 px-4">Status</th>
-                  <th className="text-left text-xs font-semibold text-muted-foreground py-3 px-4">Verified</th>
                   <th className="text-left text-xs font-semibold text-muted-foreground py-3 px-4">Expires</th>
                   <th className="text-right text-xs font-semibold text-muted-foreground py-3 px-4">Actions</th>
                 </tr>
@@ -331,7 +206,7 @@ export function CompanyShopList() {
                       <div className="flex items-center gap-3">
                         {shop.logo ? (
                           <div className="w-8 h-8 rounded-lg overflow-hidden bg-card shrink-0">
-                            <img src={shop.logo} alt="Logo" className="w-full h-full object-cover" />
+                            <img src={shop.logo} alt={`${shop.name} logo`} className="w-full h-full object-cover" />
                           </div>
                         ) : (
                           <div className="w-8 h-8 rounded-lg flex items-center justify-center text-primary-foreground text-xs font-bold shrink-0 bg-primary">
@@ -346,38 +221,18 @@ export function CompanyShopList() {
                     </td>
                     <td className="py-3 px-4 text-sm text-muted-foreground">{shop.owner}</td>
                     <td className="py-3 px-4 text-sm text-muted-foreground">{shop.location}</td>
-                    <td className="py-3 px-4 text-sm font-semibold text-emerald-500">${shop.revenue.toLocaleString()}</td>
-                    <td className="py-3 px-4">
-                      <span className={`px-2 py-0.5 rounded-full text-[11px] font-medium ${planColors[shop.plan]}`}>
-                        {shop.plan}
-                      </span>
-                    </td>
-                    <td className="py-3 px-4">
-                      <span className={`px-2 py-0.5 rounded-full text-[11px] font-medium border ${statusColors[shop.status]}`}>
-                        {shop.status}
-                      </span>
-                    </td>
-                    <td className="py-3 px-4">
-                      {shop.verified ? (
-                        <CheckCircle2 className="w-4 h-4 text-blue-500" />
-                      ) : (
-                        <XCircle className="w-4 h-4 text-muted-foreground/40" />
-                      )}
-                    </td>
+                    <td className="py-3 px-4 text-sm font-semibold">{(shop.monthlyViews ?? 0).toLocaleString()}</td>
+                    <td className="py-3 px-4 text-sm">{shop.categories ?? 0}</td>
+                    <td className="py-3 px-4"><ShopPlanBadge plan={shop.plan} /></td>
+                    <td className="py-3 px-4"><ShopStatusBadge status={shop.status} /></td>
                     <td className="py-3 px-4 text-sm text-muted-foreground">{shop.expiresAt}</td>
                     <td className="py-3 px-4">
-                      <div className="flex items-center justify-end gap-1">
+                      <div className="flex items-center justify-end">
                         <button
                           onClick={() => openShopDetail(shop)}
-                          className="p-1.5 rounded-lg hover:bg-muted/50 transition-colors"
+                          className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg hover:bg-muted/50 text-xs text-muted-foreground transition-colors"
                         >
-                          <Eye className="w-4 h-4 text-muted-foreground" />
-                        </button>
-                        <button className="p-1.5 rounded-lg hover:bg-muted/50 transition-colors">
-                          <Pencil className="w-4 h-4 text-muted-foreground" />
-                        </button>
-                        <button className="p-1.5 rounded-lg hover:bg-red-500/10 transition-colors">
-                          <Trash2 className="w-4 h-4 text-muted-foreground hover:text-red-500" />
+                          <Eye className="w-4 h-4" /> View
                         </button>
                       </div>
                     </td>

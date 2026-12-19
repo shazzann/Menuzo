@@ -1,5 +1,6 @@
 import { getSupabase } from '@/lib/supabase-lazy';
 import type { AdminDashboardOverview, AdminDashboardRevenue, AdminDashboardStats, RevenueRange } from '@/lib/admin-dashboard';
+import type { AdminShopCardRow } from '@/lib/shop-cards';
 
 export const CompanyBillingService = {
   async isAdmin() {
@@ -23,6 +24,13 @@ export const CompanyBillingService = {
     const { data, error } = await supabase.from('referral_sources').select('*').order('sort_order');
     if (error) throw error;
     return data || [];
+  },
+  /** Every shop with its owner's plan, status, expiry, counts and this month's views. */
+  async shopCards(): Promise<AdminShopCardRow[]> {
+    const supabase = await getSupabase();
+    const { data, error } = await supabase.rpc('admin_list_shop_cards');
+    if (error) throw error;
+    return (data as AdminShopCardRow[] | null) || [];
   },
   async subscriptions(query: string, offset: number) {
     const supabase = await getSupabase();

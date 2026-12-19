@@ -137,6 +137,14 @@ export function planDisplayName(slug: string | null | undefined): string {
   return getPlanDefinition(slug)?.name ?? 'Free';
 }
 
+/** The plan's name from the catalog; a plan the catalog does not list shows its own ID, not Free. */
+export function planLabel(slug: string | null | undefined): string {
+  const name = getPlanDefinition(slug)?.name;
+  if (name) return name;
+  const id = normalizePlanSlug(slug);
+  return id.charAt(0).toUpperCase() + id.slice(1);
+}
+
 /** @deprecated Paid plans are now dynamic; use isPaidPlanSlug(). */
 export const PAID_PLANS: readonly PlanSlug[] = ['plus', 'pro', 'enterprise'];
 

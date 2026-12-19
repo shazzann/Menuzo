@@ -197,10 +197,15 @@ export interface ManagedShop {
   ownerEmail: string;
   phone: string;
   location: string;
-  plan: 'free' | 'starter' | 'plus' | 'pro' | 'enterprise';
+  /** Plan slug: free, plus, enterprise or a custom plan. */
+  plan: string;
   status: 'active' | 'inactive' | 'suspended' | 'trial' | 'expired';
   revenue: number;
   menuItems: number;
+  /** Distinct named categories across the shop's items. */
+  categories?: number;
+  /** Page views this calendar month (Sri Lanka time). */
+  monthlyViews?: number;
   rating: number;
   verified: boolean;
   createdAt: string;
