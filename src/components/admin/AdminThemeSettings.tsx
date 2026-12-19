@@ -11,7 +11,7 @@ interface AdminThemeSettingsProps {
   appliedTheme?: ThemeConfig;
   onChange: (theme: ThemeConfig) => void;
   shopName: string;
-  /** Without an active paid plan, Pro themes show as locked (preview only). */
+  /** Without a plan that has custom themes, Plus themes show as locked (preview only). */
   proActive?: boolean;
 }
 

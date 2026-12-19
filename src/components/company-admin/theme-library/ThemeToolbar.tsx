@@ -1,4 +1,5 @@
 import { Search, X, ArrowUpDown } from 'lucide-react';
+import { THEME_PLAN_TIERS, themeTierLabel, type ThemePlanTier } from '@/lib/theme-tiers';
 
 interface ThemeToolbarProps {
   search: string;
@@ -6,8 +7,8 @@ interface ThemeToolbarProps {
   selectedCategory: string;
   onCategoryChange: (cat: string) => void;
   availableCategories: string[];
-  selectedTier: 'all' | 'free' | 'premium';
-  onTierChange: (tier: 'all' | 'free' | 'premium') => void;
+  selectedTier: 'all' | ThemePlanTier;
+  onTierChange: (tier: 'all' | ThemePlanTier) => void;
   sortBy: 'name-asc' | 'name-desc' | 'popular' | 'newest';
   onSortChange: (sort: 'name-asc' | 'name-desc' | 'popular' | 'newest') => void;
   onResetFilters: () => void;
@@ -55,9 +56,9 @@ export function ThemeToolbar({
 
         {/* Tier & Sort Filters */}
         <div className="flex items-center gap-2 flex-wrap">
-          {/* Free / Premium Tier Filter */}
+          {/* Free / Plus / Enterprise filter */}
           <div className="flex items-center p-1 rounded-xl bg-muted/60 border border-border/50 text-xs">
-            {(['all', 'free', 'premium'] as const).map((tier) => (
+            {(['all', ...THEME_PLAN_TIERS] as const).map((tier) => (
               <button
                 key={tier}
                 type="button"
@@ -68,7 +69,7 @@ export function ThemeToolbar({
                     : 'text-muted-foreground hover:text-foreground'
                 }`}
               >
-                {tier === 'premium' ? 'PRO' : tier}
+                {tier === 'all' ? 'All' : themeTierLabel(tier)}
               </button>
             ))}
           </div>

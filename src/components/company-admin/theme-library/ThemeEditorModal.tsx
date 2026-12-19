@@ -1,11 +1,21 @@
 import React, { useState } from 'react';
 import { 
-  X, RotateCcw, Undo2, Redo2, Smartphone, Monitor, LayoutGrid, Plus, Check, AlertTriangle, Crown 
+  X, RotateCcw, Undo2, Redo2, Smartphone, Monitor, LayoutGrid, Plus, Check, AlertTriangle, Search
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import type { AdminTheme, PreviewMode } from './types';
 import { SharedThemePreview } from './SharedThemePreview';
+import { ThemeTierBadge } from './ThemeTierBadge';
+import { THEME_PLAN_TIERS, themeTierDescription, themeTierLabel } from '@/lib/theme-tiers';
+
+/** A shop an Enterprise theme can be assigned to. */
+export interface AssignableShop {
+  id: string;
+  name: string;
+  username: string | null;
+  plan: string;
+}
 
 interface ThemeEditorModalProps {
   isOpen: boolean;
@@ -14,6 +24,8 @@ interface ThemeEditorModalProps {
   onSave: (theme: AdminTheme) => Promise<boolean>;
   initialTheme?: AdminTheme | null;
   mode: 'create' | 'edit';
+  /** Shops an Enterprise theme can be assigned to; null while they load. */
+  shops: AssignableShop[] | null;
 }
 
 const defaultTheme: AdminTheme = {
@@ -24,7 +36,8 @@ const defaultTheme: AdminTheme = {
   primary: '#090A0C',
   secondary: '#1C1E22',
   accent: '#FB8500',
-  isPremium: false,
+  planTier: 'free',
+  shopIds: [],
   downloads: 0,
 };
 
@@ -33,12 +46,15 @@ function ThemeEditorModalContent({
   onSave,
   initialTheme,
   mode,
+  shops,
 }: ThemeEditorModalProps) {
   const [draft, setDraft] = useState<AdminTheme>(() => (initialTheme ? { ...initialTheme } : { ...defaultTheme }));
   const [catInput, setCatInput] = useState('');
   const [previewMode, setPreviewMode] = useState<PreviewMode>('mobile');
   const [showDiscardConfirm, setShowDiscardConfirm] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [shopQuery, setShopQuery] = useState('');
+  const [openedShopIds] = useState(() => new Set(initialTheme?.shopIds || []));
 
   // Undo / Redo history
   const [history, setHistory] = useState<AdminTheme[]>(() => [initialTheme ? { ...initialTheme } : { ...defaultTheme }]);
@@ -80,7 +96,8 @@ function ThemeEditorModalContent({
       draft.primary !== reference.primary ||
       draft.secondary !== reference.secondary ||
       draft.accent !== reference.accent ||
-      draft.isPremium !== reference.isPremium ||
+      draft.planTier !== reference.planTier ||
+      [...draft.shopIds].sort().join() !== [...reference.shopIds].sort().join() ||
       JSON.stringify(draft.categories) !== JSON.stringify(reference.categories)
     );
   };
@@ -144,15 +161,7 @@ function ThemeEditorModalContent({
             <h2 className="text-base sm:text-lg font-bold text-foreground">
               {mode === 'create' ? 'Create New Theme' : `Edit Theme: ${draft.name}`}
             </h2>
-            {draft.isPremium ? (
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-400 border border-amber-500/30 uppercase tracking-wider">
-                PRO
-              </span>
-            ) : (
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-neutral-800 text-neutral-400 border border-neutral-700/60">
-                Free
-              </span>
-            )}
+            <ThemeTierBadge tier={draft.planTier} />
           </div>
 
           {/* History Controls & Close */}
@@ -227,55 +236,93 @@ function ThemeEditorModalContent({
               />
             </div>
 
-            {/* Pro vs Free Tier Toggle */}
-            <div className="p-3.5 rounded-2xl border border-border/60 bg-muted/20 flex items-center justify-between gap-3">
-              <div className="space-y-0.5 min-w-0">
-                <div className="flex items-center gap-2">
-                  <span className="text-xs font-semibold text-foreground uppercase tracking-wider">
-                    Theme Tier
-                  </span>
-                  {draft.isPremium ? (
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-400 border border-amber-500/30 uppercase tracking-wider">
-                      PRO
-                    </span>
-                  ) : (
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-neutral-800 text-neutral-400 border border-neutral-700/60">
-                      Free
-                    </span>
+            {/* Theme plan: Free / Plus / Enterprise */}
+            <div className="p-3.5 rounded-2xl border border-border/60 bg-muted/20 space-y-3">
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-xs font-semibold text-foreground uppercase tracking-wider">Theme Plan</span>
+                <div role="radiogroup" aria-label="Theme plan" className="flex items-center p-1 rounded-xl bg-card border border-border/60 text-xs shrink-0">
+                  {THEME_PLAN_TIERS.map((tier) => (
+                    <button
+                      key={tier}
+                      type="button"
+                      role="radio"
+                      aria-checked={draft.planTier === tier}
+                      onClick={() => pushHistory({ ...draft, planTier: tier })}
+                      className={`px-3 py-1.5 rounded-lg font-semibold transition-all ${
+                        draft.planTier !== tier
+                          ? 'text-muted-foreground hover:text-foreground'
+                          : tier === 'plus'
+                            ? 'bg-amber-500 text-amber-950 shadow-xs'
+                            : tier === 'enterprise'
+                              ? 'bg-violet-600 text-white shadow-xs'
+                              : 'bg-muted text-foreground shadow-xs'
+                      }`}
+                    >
+                      {themeTierLabel(tier)}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <p className="text-[11px] text-muted-foreground">{themeTierDescription(draft.planTier)}</p>
+
+              {draft.planTier === 'enterprise' && (
+                <div className="space-y-2 pt-2 border-t border-border/40">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-semibold text-foreground">Assigned shops</span>
+                    <span className="text-[11px] text-muted-foreground">{draft.shopIds.length} selected</span>
+                  </div>
+                  <div className="relative">
+                    <Search className="w-3.5 h-3.5 text-muted-foreground absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <Input
+                      placeholder="Search shops"
+                      aria-label="Search shops"
+                      value={shopQuery}
+                      onChange={(e) => setShopQuery(e.target.value)}
+                      className="pl-8 h-8 text-xs bg-card border-border/60"
+                    />
+                  </div>
+                  <div className="max-h-44 overflow-y-auto rounded-xl border border-border/60 bg-card divide-y divide-border/40">
+                    {shops === null ? (
+                      <p className="p-3 text-xs text-muted-foreground">Loading shops…</p>
+                    ) : (
+                      (() => {
+                        const q = shopQuery.trim().toLowerCase();
+                        const list = shops
+                          .filter((shop) => !q || shop.name.toLowerCase().includes(q) || (shop.username || '').toLowerCase().includes(q))
+                          // Shops assigned when the editor opened come first; rows don't jump while ticking.
+                          .sort((a, b) => Number(openedShopIds.has(b.id)) - Number(openedShopIds.has(a.id)) || a.name.localeCompare(b.name));
+                        if (list.length === 0) return <p className="p-3 text-xs text-muted-foreground">No shops match.</p>;
+                        return list.map((shop) => {
+                          const checked = draft.shopIds.includes(shop.id);
+                          return (
+                            <label key={shop.id} className="flex items-center gap-2.5 px-3 py-2 text-xs cursor-pointer hover:bg-muted/40">
+                              <input
+                                type="checkbox"
+                                checked={checked}
+                                onChange={() =>
+                                  pushHistory({
+                                    ...draft,
+                                    shopIds: checked ? draft.shopIds.filter((id) => id !== shop.id) : [...draft.shopIds, shop.id],
+                                  })
+                                }
+                                className="accent-violet-600"
+                              />
+                              <span className="min-w-0 flex-1">
+                                <span className="block font-medium text-foreground truncate">{shop.name}</span>
+                                {shop.username && <span className="block text-[11px] text-muted-foreground truncate">/{shop.username}</span>}
+                              </span>
+                              <span className="text-[10px] font-semibold text-muted-foreground shrink-0">{shop.plan}</span>
+                            </label>
+                          );
+                        });
+                      })()
+                    )}
+                  </div>
+                  {draft.shopIds.length === 0 && (
+                    <p className="text-[11px] text-amber-600 dark:text-amber-400">No shop can see this theme until you assign one.</p>
                   )}
                 </div>
-                <p className="text-[11px] text-muted-foreground truncate">
-                  {draft.isPremium
-                    ? 'Restricted to PRO restaurant subscribers'
-                    : 'Available to all standard and free restaurants'}
-                </p>
-              </div>
-
-              <div className="flex items-center p-1 rounded-xl bg-card border border-border/60 text-xs shrink-0">
-                <button
-                  type="button"
-                  onClick={() => pushHistory({ ...draft, isPremium: false })}
-                  className={`px-3 py-1.5 rounded-lg font-medium transition-all ${
-                    !draft.isPremium
-                      ? 'bg-muted text-foreground shadow-xs'
-                      : 'text-muted-foreground hover:text-foreground'
-                  }`}
-                >
-                  Free
-                </button>
-                <button
-                  type="button"
-                  onClick={() => pushHistory({ ...draft, isPremium: true })}
-                  className={`px-3 py-1.5 rounded-lg font-semibold transition-all flex items-center gap-1.5 ${
-                    draft.isPremium
-                      ? 'bg-amber-500 text-amber-950 shadow-xs'
-                      : 'text-muted-foreground hover:text-foreground'
-                  }`}
-                >
-                  <Crown className="w-3.5 h-3.5" />
-                  PRO
-                </button>
-              </div>
+              )}
             </div>
 
             {/* Categories Tag Manager */}

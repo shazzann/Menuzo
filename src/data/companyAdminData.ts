@@ -218,7 +218,7 @@ export const mockPlans: SubscriptionPlan[] = [
   },
   {
     id: 'plan-pro',
-    name: 'Pro',
+    name: 'Plus',
     price: 24.99,
     interval: 'monthly',
     features: ['Unlimited menu items', 'Unlimited categories', 'Premium themes', 'Custom domain', 'Advanced analytics', 'Priority support', 'API access'],
@@ -232,7 +232,7 @@ export const mockPlans: SubscriptionPlan[] = [
     name: 'Enterprise',
     price: 79.99,
     interval: 'monthly',
-    features: ['Everything in Pro', 'Multi-location', 'White label', 'Dedicated support', 'Custom integrations', 'SLA guarantee', 'Onboarding assistance'],
+    features: ['Everything in Plus', 'Multi-location', 'White label', 'Dedicated support', 'Custom integrations', 'SLA guarantee', 'Onboarding assistance'],
     limits: { menuItems: 9999, categories: 9999, storage: '50GB', customDomain: true, analytics: true, support: 'Dedicated' },
     isPopular: false,
     activeSubscribers: 122,
@@ -271,6 +271,6 @@ export const mockGrowthData = [
 export const mockPlanDistribution = [
   { name: 'Free', value: 892, fill: '#64748b' },
   { name: 'Starter', value: 634, fill: '#3b82f6' },
-  { name: 'Pro', value: 486, fill: '#f97316' },
+  { name: 'Plus', value: 486, fill: '#f97316' },
   { name: 'Enterprise', value: 122, fill: '#8b5cf6' },
 ];

@@ -2,9 +2,14 @@ import { useState, useMemo, useEffect } from 'react';
 import { Plus, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { ThemeService, themeSlug } from '@/services/theme.service';
+import { CompanyBillingService } from '@/services/company-billing.service';
 import type { ShopThemeRow } from '@/types/supabase';
-import { 
-  type AdminTheme, 
+import { shopCardPlan } from '@/lib/shop-cards';
+import { planLabel } from '@/lib/subscription';
+import { themeTierFromRow, themeTierLabel, type ThemePlanTier } from '@/lib/theme-tiers';
+import {
+  type AdminTheme,
+  type AssignableShop,
   ThemeStatistics, 
   ThemeToolbar, 
   ThemeCard, 
@@ -14,7 +19,7 @@ import {
 
 const isHexColor = (value: string) => /^#[0-9A-Fa-f]{6}$/.test(value);
 
-function adminThemeFromRow(row: ShopThemeRow, usage: Map<string, number>): AdminTheme {
+function adminThemeFromRow(row: ShopThemeRow, usage: Map<string, number>, shopIds: string[] = []): AdminTheme {
   return {
     id: row.id,
     name: row.name,
@@ -23,7 +28,8 @@ function adminThemeFromRow(row: ShopThemeRow, usage: Map<string, number>): Admin
     primary: row.primary_color,
     secondary: row.secondary_color,
     accent: row.accent_color,
-    isPremium: row.is_premium,
+    planTier: themeTierFromRow(row),
+    shopIds,
     downloads: usage.get(row.id) || 0,
     createdAt: row.created_at.slice(0, 10),
   };
@@ -37,7 +43,7 @@ function rowFields(theme: AdminTheme) {
     primary_color: theme.primary.toUpperCase(),
     secondary_color: theme.secondary.toUpperCase(),
     accent_color: theme.accent.toUpperCase(),
-    is_premium: theme.isPremium,
+    plan_tier: theme.planTier,
   };
 }
 
@@ -49,7 +55,8 @@ export function CompanyThemeLibrary() {
   const [version, setVersion] = useState(0);
   const [search, setSearch] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
-  const [selectedTier, setSelectedTier] = useState<'all' | 'free' | 'premium'>('all');
+  const [selectedTier, setSelectedTier] = useState<'all' | ThemePlanTier>('all');
+  const [shops, setShops] = useState<AssignableShop[] | null>(null);
   const [sortBy, setSortBy] = useState<'name-asc' | 'name-desc' | 'popular' | 'newest'>('popular');
 
   // Modals state
@@ -88,10 +95,7 @@ export function CompanyThemeLibrary() {
           selectedCategory === 'all' || theme.categories.includes(selectedCategory);
 
         // Tier
-        const matchesTier =
-          selectedTier === 'all' ||
-          (selectedTier === 'premium' && theme.isPremium) ||
-          (selectedTier === 'free' && !theme.isPremium);
+        const matchesTier = selectedTier === 'all' || theme.planTier === selectedTier;
 
         return matchesSearch && matchesCategory && matchesTier;
       })
@@ -138,11 +142,12 @@ export function CompanyThemeLibrary() {
       ThemeService.listThemes(),
       // Usage counts are a nice-to-have; the library still works without them.
       ThemeService.getThemeUsage().catch(() => new Map<string, number>()),
+      ThemeService.listAssignments(),
     ])
-      .then(([rows, counts]) => {
+      .then(([rows, counts, assigned]) => {
         if (cancelled) return;
         setUsage(counts);
-        setThemes(rows.map((row) => adminThemeFromRow(row, counts)));
+        setThemes(rows.map((row) => adminThemeFromRow(row, counts, assigned.get(row.id))));
       })
       .catch((err) => {
         if (!cancelled) setLoadError(err instanceof Error ? err.message : 'Could not load themes.');
@@ -155,6 +160,27 @@ export function CompanyThemeLibrary() {
     };
   }, [version]);
 
+  // Shops for assigning Enterprise themes, loaded once.
+  useEffect(() => {
+    let cancelled = false;
+    CompanyBillingService.shopCards()
+      .then((rows) => {
+        if (cancelled) return;
+        setShops(rows.map((row) => ({
+          id: row.shop_id,
+          name: row.name || 'Unnamed shop',
+          username: row.username,
+          plan: planLabel(shopCardPlan(row.subscription_plan)),
+        })));
+      })
+      .catch(() => {
+        if (!cancelled) setShops([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const retryLoad = () => {
     setLoading(true);
     setLoadError('');
@@ -166,18 +192,43 @@ export function CompanyThemeLibrary() {
       toast.error('Use full 6-digit hex colours (for example #FB8500).');
       return false;
     }
+    // Only Enterprise themes keep shop assignments.
+    const shopIds = savedTheme.planTier === 'enterprise' ? savedTheme.shopIds : [];
+    const audience =
+      savedTheme.planTier === 'enterprise'
+        ? shopIds.length === 0
+          ? 'No shop can see it until you assign one.'
+          : `${shopIds.length} assigned ${shopIds.length === 1 ? 'shop' : 'shops'} can now choose it.`
+        : 'Shop owners can now choose it.';
+    let saved: ShopThemeRow | null = null;
     try {
-      if (editorState.mode === 'create') {
-        const row = await ThemeService.createTheme({ ...rowFields(savedTheme), slug: themeSlug(savedTheme.name) });
-        setThemes((current) => [adminThemeFromRow(row, usage), ...current]);
-        toast.success(`Theme "${row.name}" created. Shop owners can now choose it.`);
-      } else {
-        const row = await ThemeService.updateTheme(savedTheme.id, rowFields(savedTheme));
-        setThemes((current) => current.map((t) => (t.id === row.id ? adminThemeFromRow(row, usage) : t)));
-        toast.success(`Theme "${row.name}" updated`);
-      }
+      saved = editorState.mode === 'create'
+        ? await ThemeService.createTheme({ ...rowFields(savedTheme), slug: themeSlug(savedTheme.name) })
+        : await ThemeService.updateTheme(savedTheme.id, rowFields(savedTheme));
+      await ThemeService.setAssignments(saved.id, shopIds);
+      const theme = adminThemeFromRow(saved, usage, shopIds);
+      setThemes((current) =>
+        editorState.mode === 'create' ? [theme, ...current] : current.map((t) => (t.id === theme.id ? theme : t)),
+      );
+      toast.success(
+        editorState.mode === 'create'
+          ? `${themeTierLabel(theme.planTier)} theme "${theme.name}" created. ${audience}`
+          : `Theme "${theme.name}" updated. ${audience}`,
+      );
       return true;
     } catch (err) {
+      if (saved) {
+        // The theme saved but its shop list did not: show it, and keep the editor open to retry.
+        const row = saved;
+        setThemes((current) =>
+          current.some((t) => t.id === row.id)
+            ? current.map((t) => (t.id === row.id ? { ...adminThemeFromRow(row, usage), shopIds: t.shopIds } : t))
+            : [adminThemeFromRow(row, usage), ...current],
+        );
+        if (editorState.mode === 'create') setEditorState((state) => ({ ...state, mode: 'edit', theme: { ...savedTheme, id: row.id } }));
+        toast.error(`Theme saved, but its shops could not be updated: ${err instanceof Error ? err.message : 'try again.'}`);
+        return false;
+      }
       toast.error(err instanceof Error ? err.message : 'Could not save the theme.');
       return false;
     }
@@ -186,6 +237,7 @@ export function CompanyThemeLibrary() {
   const handleDeleteTheme = async (id: string) => {
     const theme = themes.find((t) => t.id === id);
     const inUse = theme?.downloads ? ` ${theme.downloads} shop(s) using it keep their colours.` : '';
+    // Assignments are removed with the theme (ON DELETE CASCADE).
     if (!window.confirm(`Delete "${theme?.name || 'this theme'}"? Shop owners will no longer see it.${inUse}`)) return;
     try {
       await ThemeService.deleteTheme(id);
@@ -199,6 +251,7 @@ export function CompanyThemeLibrary() {
   const handleDuplicateTheme = async (theme: AdminTheme) => {
     const name = `${theme.name} (Copy)`.slice(0, 60);
     try {
+      // A copy of an Enterprise theme starts unassigned, so it never reaches a shop by accident.
       const row = await ThemeService.createTheme({ ...rowFields({ ...theme, name }), slug: themeSlug(name) });
       setThemes((current) => [adminThemeFromRow(row, usage), ...current]);
       toast.success(`Theme duplicated as "${row.name}"`);
@@ -294,6 +347,7 @@ export function CompanyThemeLibrary() {
         onSave={handleSaveTheme}
         initialTheme={editorState.theme}
         mode={editorState.mode}
+        shops={shops}
       />
 
       {/* Full Preview Modal */}

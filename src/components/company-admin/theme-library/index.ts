@@ -5,3 +5,4 @@ export * from './ThemeToolbar';
 export * from './ThemeCard';
 export * from './ThemeEditorModal';
 export * from './ThemeFullPreviewModal';
+export * from './ThemeTierBadge';

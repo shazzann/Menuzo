@@ -1,4 +1,4 @@
-import { Check, Lock, Sparkles } from 'lucide-react';
+import { Building2, Check, Lock, Sparkles } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { CuratedTheme } from './curatedThemes';
 import { ThemeColorSwatches } from './ThemeColorSwatches';
@@ -9,7 +9,7 @@ interface ThemeCardProps {
   isApplied?: boolean;
   onSelect: (theme: CuratedTheme) => void;
   disabled?: boolean;
-  /** Pro theme on a shop without an active paid plan: can be previewed, not applied. */
+  /** Plus theme on a shop without a plan that has custom themes: can be previewed, not applied. */
   locked?: boolean;
 }
 
@@ -26,7 +26,7 @@ export function ThemeCard({
       type="button"
       role="radio"
       aria-checked={isSelected}
-      aria-label={`${theme.name} theme: ${theme.tagline}${isApplied ? ' (Currently Applied)' : ''}${locked ? ' (Pro, preview only)' : ''}`}
+      aria-label={`${theme.name} theme: ${theme.tagline}${isApplied ? ' (Currently Applied)' : ''}${locked ? ' (Plus, preview only)' : ''}`}
       disabled={disabled}
       onClick={() => onSelect(theme)}
       className={cn(
@@ -46,9 +46,13 @@ export function ThemeCard({
             <h4 className="font-semibold text-sm sm:text-[15px] text-white tracking-tight leading-snug truncate group-hover:text-primary transition-colors">
               {theme.name}
             </h4>
-            {theme.isPro ? (
+            {theme.planTier === 'plus' ? (
               <span className="inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded-full text-[9px] font-bold bg-amber-500/15 text-amber-400 border border-amber-500/30 tracking-wide uppercase">
-                {locked ? <Lock className="w-2.5 h-2.5" /> : <Sparkles className="w-2.5 h-2.5" />} PRO
+                {locked ? <Lock className="w-2.5 h-2.5" /> : <Sparkles className="w-2.5 h-2.5" />} Plus
+              </span>
+            ) : theme.planTier === 'enterprise' ? (
+              <span className="inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded-full text-[9px] font-bold bg-violet-500/15 text-violet-300 border border-violet-400/40 tracking-wide uppercase">
+                <Building2 className="w-2.5 h-2.5" /> Enterprise
               </span>
             ) : (
               <span className="inline-flex items-center px-1.5 py-0.2 rounded-full text-[9px] font-medium bg-neutral-800/90 text-neutral-400 border border-neutral-700/60">
@@ -94,7 +98,7 @@ export function ThemeCard({
       {/* Bottom Footer: Tier & Active status */}
       <div className="flex items-center justify-between text-[10px] sm:text-[11px] text-neutral-500 pt-2.5 border-t border-neutral-800/60 w-full mt-2">
         <span className={cn(locked && 'text-amber-400/90')}>
-          {locked ? 'Preview only · Upgrade to apply' : theme.isPro ? 'Pro Edition' : 'Free Theme'}
+          {locked ? 'Preview only · Upgrade to Plus to apply' : theme.planTier === 'enterprise' ? 'Made for your shop' : theme.planTier === 'plus' ? 'Plus Edition' : 'Free Theme'}
         </span>
         {isApplied && isSelected && (
           <span className="text-emerald-400 font-medium text-[10px]">Applied</span>

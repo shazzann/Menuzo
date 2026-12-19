@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { X, Smartphone, Monitor, LayoutGrid, Edit3, Sparkles } from 'lucide-react';
+import { X, Smartphone, Monitor, LayoutGrid, Edit3 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import type { AdminTheme, PreviewMode } from './types';
 import { SharedThemePreview } from './SharedThemePreview';
+import { ThemeTierBadge } from './ThemeTierBadge';
 
 interface ThemeFullPreviewModalProps {
   theme: AdminTheme | null;
@@ -29,15 +30,7 @@ export function ThemeFullPreviewModal({
           <div>
             <div className="flex items-center gap-2">
               <h2 className="text-base sm:text-lg font-bold text-foreground">{theme.name}</h2>
-              {theme.isPremium ? (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-400 text-[10px] font-bold border border-amber-500/30 uppercase tracking-wider">
-                  <Sparkles className="w-2.5 h-2.5" /> PRO
-                </span>
-              ) : (
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-neutral-800 text-neutral-400 border border-neutral-700/60">
-                  Free
-                </span>
-              )}
+              <ThemeTierBadge tier={theme.planTier} />
             </div>
             <p className="text-xs text-muted-foreground mt-0.5">
               Categories: {theme.categories.join(', ')}

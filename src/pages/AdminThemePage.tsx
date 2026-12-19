@@ -9,6 +9,7 @@ import { isValidThemeColor, normalizeShopTheme, withThemeColors } from '@/lib/th
 import { AdminThemeSettings } from '@/components/admin/AdminThemeSettings';
 import { ThemeActionBar } from '@/components/admin/theme';
 import { useCuratedThemes } from '@/components/admin/theme/useCuratedThemes';
+import { canApplyTheme } from '@/lib/theme-tiers';
 import { hasPlanFeature } from '@/lib/subscription';
 
 export function AdminThemePage() {
@@ -23,7 +24,8 @@ export function AdminThemePage() {
   const [draftTheme, setDraftTheme] = useState<ThemeConfig | null>(null);
   const selectedTheme = draftTheme ?? appliedTheme;
 
-  // Pro themes can be previewed by anyone but applied only on a plan with custom themes.
+  // Plus themes can be previewed by anyone but applied only on a plan with custom themes.
+  // Enterprise themes only reach the shops they are assigned to.
   // A plan that ended keeps them; only its item and category limits drop to Free
   // (also enforced by the enforce_pro_shop_themes database trigger).
   const proActive = hasPlanFeature(state.user?.subscription, 'custom_themes');
@@ -32,12 +34,13 @@ export function AdminThemePage() {
     a.primary.toLowerCase() === b.primary.toLowerCase() &&
     a.secondary.toLowerCase() === b.secondary.toLowerCase() &&
     a.accent.toLowerCase() === b.accent.toLowerCase();
-  const isLocked = !proActive && !sameColors(selectedTheme, appliedTheme)
-    && !!themes.find((t) => sameColors(t.colors, selectedTheme))?.isPro;
+  const selectedTier = themes.find((t) => sameColors(t.colors, selectedTheme))?.planTier;
+  const isLocked = !sameColors(selectedTheme, appliedTheme)
+    && !!selectedTier && !canApplyTheme(selectedTier, proActive);
 
   const handleSave = async () => {
     if (isLocked) {
-      toast.error('Free users can select preset themes. Upgrade to Pro for full theme customization.');
+      toast.error('This is a Plus theme. Upgrade to Plus to apply it.');
       return;
     }
     if (![selectedTheme.primary, selectedTheme.secondary, selectedTheme.accent].every(isValidThemeColor)) {

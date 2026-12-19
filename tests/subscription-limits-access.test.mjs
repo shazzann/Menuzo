@@ -34,6 +34,7 @@ const pricingService = loadSource('src/services/pricing.service.ts');
 const themeUtils = loadSource('src/lib/themeUtils.ts');
 const curatedThemes = loadSource('src/components/admin/theme/curatedThemes.ts', {
   '@/lib/themeUtils': themeUtils,
+  '@/lib/theme-tiers': loadSource('src/lib/theme-tiers.ts'),
 });
 
 test('Plan configuration defines Free (10 items, 2 categories), Plus (100 items, 20 categories), and Enterprise (500 items, 50 categories)', () => {
@@ -178,12 +179,12 @@ test('An ended, suspended or revoked plan keeps its features; only item and cate
   assert.equal(subscription.hasPlanFeature(free, 'custom_themes'), false);
 });
 
-test('Curated themes provide exactly 5 free preset themes and premium Pro themes', () => {
-  const freeThemes = curatedThemes.CURATED_THEMES.filter(t => !t.isPro);
-  const proThemes = curatedThemes.CURATED_THEMES.filter(t => t.isPro);
+test('Curated themes provide exactly 5 free preset themes and premium Plus themes', () => {
+  const freeThemes = curatedThemes.CURATED_THEMES.filter(t => t.planTier === 'free');
+  const proThemes = curatedThemes.CURATED_THEMES.filter(t => t.planTier === 'plus');
 
   assert.equal(freeThemes.length, 5, 'Exactly 5 preset themes available for Free');
-  assert.ok(proThemes.length >= 5, 'Multiple premium themes available for Pro');
+  assert.ok(proThemes.length >= 5, 'Multiple premium themes available for Plus');
 
   const freeNames = freeThemes.map(t => t.name);
   assert.ok(freeNames.includes('Menuzo Signature'));

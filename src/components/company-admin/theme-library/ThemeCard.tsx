@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { Eye, Edit3, Trash2, Copy, MoreVertical, Sparkles, Store } from 'lucide-react';
+import { Eye, Edit3, Trash2, Copy, MoreVertical, Store, Building2 } from 'lucide-react';
 import type { AdminTheme } from './types';
 import { SharedThemePreview } from './SharedThemePreview';
+import { ThemeTierBadge } from './ThemeTierBadge';
 
 interface ThemeCardProps {
   theme: AdminTheme;
@@ -28,15 +29,7 @@ export function ThemeCard({
 
         {/* Floating Badges */}
         <div className="absolute top-2.5 right-2.5 z-30 flex items-center gap-1.5">
-          {theme.isPremium ? (
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-black/60 backdrop-blur-md text-amber-400 text-[10px] font-bold border border-amber-500/30 shadow-xs uppercase tracking-wider">
-              <Sparkles className="w-2.5 h-2.5" /> PRO
-            </span>
-          ) : (
-            <span className="px-2 py-0.5 rounded-full bg-black/60 backdrop-blur-md text-white/90 text-[10px] font-semibold border border-white/10 shadow-xs">
-              Free
-            </span>
-          )}
+          <ThemeTierBadge tier={theme.planTier} overlay />
 
           {/* Quick options menu */}
           <div className="relative">
@@ -100,6 +93,15 @@ export function ThemeCard({
               </span>
             )}
           </div>
+
+          {theme.planTier === 'enterprise' && (
+            <p className="mt-1.5 text-[11px] font-medium text-violet-600 dark:text-violet-300 flex items-center gap-1">
+              <Building2 className="w-3 h-3" />
+              {theme.shopIds.length === 0
+                ? 'Not assigned to any shop yet'
+                : `Assigned to ${theme.shopIds.length} ${theme.shopIds.length === 1 ? 'shop' : 'shops'}`}
+            </p>
+          )}
 
           <div className="flex flex-wrap gap-1 mt-2">
             {theme.categories.map((cat) => (

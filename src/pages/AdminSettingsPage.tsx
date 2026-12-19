@@ -44,7 +44,7 @@ export function AdminSettingsPage() {
     {
       id: 'admin-subscription',
       title: 'Subscription & Payments',
-      description: 'Choose Pro, submit a bank payment, and track verification',
+      description: 'Choose a plan, submit a bank payment, and track verification',
       icon: CreditCard,
     },
     {

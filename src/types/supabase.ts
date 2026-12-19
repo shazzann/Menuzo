@@ -3,6 +3,7 @@ import type { AdminPaymentRequest, AdminShopSubscription, BillingPage, ShopBilli
 import type { AdminPromoCode, PromoCode, PromoCodeUsage, PromoPlan, PromoPreview } from './promo-codes';
 import type { AdminPlan, AdminPlanInput } from './plans';
 import type { QrGenerationHistoryRecord, QrShopRecord } from './qr-generator';
+import type { ThemePlanTier } from '@/lib/theme-tiers';
 
 export type Json =
   | string
@@ -11,6 +12,13 @@ export type Json =
   | null
   | { [key: string]: Json | undefined }
   | Json[]
+
+export type ShopThemeAssignment = {
+  theme_id: string
+  shop_id: string
+  created_by: string | null
+  created_at: string
+}
 
 export type ShopThemeRow = {
   id: string
@@ -21,7 +29,9 @@ export type ShopThemeRow = {
   primary_color: string
   secondary_color: string
   accent_color: string
+  /** Legacy Free / Pro flag, kept in step with plan_tier by the database. */
   is_premium: boolean
+  plan_tier: ThemePlanTier
   sort_order: number
   created_by: string | null
   created_at: string
@@ -121,9 +131,15 @@ export interface Database {
       }
       shop_themes: {
         Row: ShopThemeRow
-        Insert: Omit<ShopThemeRow, 'id' | 'created_by' | 'created_at' | 'updated_at' | 'tagline' | 'categories' | 'is_premium' | 'sort_order'> &
-          Partial<Pick<ShopThemeRow, 'tagline' | 'categories' | 'is_premium' | 'sort_order'>>
+        Insert: Omit<ShopThemeRow, 'id' | 'created_by' | 'created_at' | 'updated_at' | 'tagline' | 'categories' | 'is_premium' | 'plan_tier' | 'sort_order'> &
+          Partial<Pick<ShopThemeRow, 'tagline' | 'categories' | 'is_premium' | 'plan_tier' | 'sort_order'>>
         Update: Partial<Omit<ShopThemeRow, 'id' | 'created_by' | 'created_at' | 'updated_at'>>
+        Relationships: []
+      }
+      shop_theme_assignments: {
+        Row: ShopThemeAssignment
+        Insert: Pick<ShopThemeAssignment, 'theme_id' | 'shop_id'>
+        Update: Partial<Pick<ShopThemeAssignment, 'theme_id' | 'shop_id'>>
         Relationships: []
       }
       shop_custom_urls: {

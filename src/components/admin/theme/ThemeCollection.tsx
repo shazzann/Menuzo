@@ -4,6 +4,7 @@ import type { ThemeConfig } from '@/types';
 import type { CuratedTheme } from './curatedThemes';
 import { useCuratedThemes } from './useCuratedThemes';
 import { ThemeCard } from './ThemeCard';
+import { canApplyTheme, themeTierLabel, type ThemePlanTier } from '@/lib/theme-tiers';
 
 interface ThemeCollectionProps {
   currentTheme: ThemeConfig;
@@ -22,7 +23,7 @@ export function ThemeCollection({
 }: ThemeCollectionProps) {
   const themes = useCuratedThemes();
   const [searchQuery, setSearchQuery] = useState('');
-  const [activeCategory, setActiveCategory] = useState<'all' | 'free' | 'pro'>('all');
+  const [activeCategory, setActiveCategory] = useState<'all' | ThemePlanTier>('all');
 
   // Check matching theme by primary/secondary/accent (case-insensitive)
   const isMatchingTheme = (a: ThemeConfig, b: ThemeConfig) => {
@@ -36,12 +37,15 @@ export function ThemeCollection({
   const activeCuratedTheme = themes.find((t) => isMatchingTheme(t.colors, currentTheme));
   const isCustomTheme = !activeCuratedTheme;
 
-  // Filtered themes based on search & plan tier (All / Free / Pro)
+  // Enterprise themes only reach the shops they are assigned to: show that filter only then.
+  const tierFilters: ('all' | ThemePlanTier)[] = themes.some((t) => t.planTier === 'enterprise')
+    ? ['all', 'free', 'plus', 'enterprise']
+    : ['all', 'free', 'plus'];
+
+  // Filtered themes based on search & plan (All / Free / Plus / Enterprise)
   const filteredThemes = useMemo(() => {
     return themes.filter((theme) => {
-      let matchesCategory = true;
-      if (activeCategory === 'free') matchesCategory = !theme.isPro;
-      else if (activeCategory === 'pro') matchesCategory = theme.isPro;
+      const matchesCategory = activeCategory === 'all' || theme.planTier === activeCategory;
 
       const query = searchQuery.trim().toLowerCase();
       const matchesSearch =
@@ -95,7 +99,7 @@ export function ThemeCollection({
       <div className="flex flex-col sm:flex-row gap-2.5 items-stretch sm:items-center justify-between">
         {/* Category & Plan Filter Pills */}
         <div className="flex items-center gap-1 p-1 rounded-xl bg-muted/50 border border-border/50 self-start sm:self-auto overflow-x-auto max-w-full">
-          {(['all', 'free', 'pro'] as const).map((cat) => (
+          {tierFilters.map((cat) => (
             <button
               key={cat}
               type="button"
@@ -106,7 +110,7 @@ export function ThemeCollection({
                   : 'text-muted-foreground hover:text-foreground'
               }`}
             >
-              {cat === 'all' ? 'All' : cat === 'free' ? 'Free' : 'Pro'}
+              {cat === 'all' ? 'All' : themeTierLabel(cat)}
             </button>
           ))}
         </div>
@@ -153,7 +157,7 @@ export function ThemeCollection({
                 isApplied={isApplied}
                 onSelect={onSelectTheme}
                 disabled={disabled}
-                locked={theme.isPro && !proActive}
+                locked={!canApplyTheme(theme.planTier, proActive)}
               />
             );
           })}

@@ -2,6 +2,7 @@ import { Check, RotateCcw, Sparkles, Loader2, Crown } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import type { ThemeConfig } from '@/types';
 import { useCuratedThemes } from './useCuratedThemes';
+import { themeTierLabel } from '@/lib/theme-tiers';
 
 interface ThemeActionBarProps {
   selectedTheme: ThemeConfig;
@@ -9,7 +10,7 @@ interface ThemeActionBarProps {
   isSaving: boolean;
   onApply: () => void;
   onReset: () => void;
-  /** The selected Pro theme cannot be applied without an active paid plan. */
+  /** The selected Plus theme cannot be applied without a plan that has custom themes. */
   isLocked?: boolean;
   onUpgrade?: () => void;
 }
@@ -52,13 +53,17 @@ export function ThemeActionBar({
                 {selectedThemeName}
               </span>
               {activeCuratedTheme && (
-                activeCuratedTheme.isPro ? (
-                  <span className="px-1.5 py-0.2 rounded-full text-[9px] font-bold bg-amber-500/15 text-amber-400 border border-amber-500/30 uppercase">
-                    PRO
-                  </span>
-                ) : (
+                activeCuratedTheme.planTier === 'free' ? (
                   <span className="px-1.5 py-0.2 rounded-full text-[9px] font-medium bg-neutral-800/90 text-neutral-400 border border-neutral-700/60">
                     Free
+                  </span>
+                ) : (
+                  <span className={`px-1.5 py-0.2 rounded-full text-[9px] font-bold uppercase border ${
+                    activeCuratedTheme.planTier === 'enterprise'
+                      ? 'bg-violet-500/15 text-violet-500 dark:text-violet-300 border-violet-500/30'
+                      : 'bg-amber-500/15 text-amber-500 dark:text-amber-400 border-amber-500/30'
+                  }`}>
+                    {themeTierLabel(activeCuratedTheme.planTier)}
                   </span>
                 )
               )}
@@ -67,7 +72,7 @@ export function ThemeActionBar({
               {isLocked ? (
                 <span className="inline-flex items-center gap-1 text-[11px] font-medium text-amber-500">
                   <Crown className="w-3 h-3" />
-                  Pro theme · preview only
+                  Plus theme · preview only
                 </span>
               ) : hasUnsavedChanges ? (
                 <span className="inline-flex items-center gap-1 text-[11px] font-medium text-amber-500">
@@ -109,7 +114,7 @@ export function ThemeActionBar({
               className="h-8 sm:h-9 text-xs px-3 sm:px-4 gap-1.5 bg-amber-500 hover:bg-amber-500/90 text-black font-semibold shadow-xs border-0"
             >
               <Crown className="w-3.5 h-3.5" />
-              <span>Upgrade to Pro</span>
+              <span>Upgrade to Plus</span>
             </Button>
           ) : (
           <Button

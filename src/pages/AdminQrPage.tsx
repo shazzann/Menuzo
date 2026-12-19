@@ -27,7 +27,7 @@ export function AdminQrPage() {
   const handleSave = async () => {
     const isAdvanced = qrStyle === 'brand' || qrPattern === 'rounded';
     if (!proActive && isAdvanced) {
-      toast.error('Advanced QR branding is a Pro feature. Upgrade to Pro to customize with brand styling.');
+      toast.error('Advanced QR branding is a Plus feature. Upgrade to Plus to customize with brand styling.');
       return;
     }
     setIsSaving(true);

@@ -1,6 +1,7 @@
 import type { ThemeConfig } from '@/types';
 import type { ShopThemeRow } from '@/types/supabase';
 import { isDarkColor } from '@/lib/themeUtils';
+import { themeTierFromRow, type ThemePlanTier } from '@/lib/theme-tiers';
 
 export interface ThemeDesignTokens {
   background: string;
@@ -24,7 +25,7 @@ export interface CuratedTheme {
   name: string;
   tagline: string;
   category: 'dark' | 'light';
-  isPro: boolean;
+  planTier: ThemePlanTier;
   colors: ThemeConfig;
   tokens: ThemeDesignTokens;
   swatches: [SwatchInfo, SwatchInfo, SwatchInfo];
@@ -50,7 +51,7 @@ export const CURATED_THEMES: CuratedTheme[] = [
     name: 'Menuzo Signature',
     tagline: 'Warm, bold, and energetic.',
     category: 'dark',
-    isPro: false,
+    planTier: 'free',
     colors: {
       primary: '#090A0C',
       secondary: '#1C1E22',
@@ -68,7 +69,7 @@ export const CURATED_THEMES: CuratedTheme[] = [
     name: 'Classic Elegance',
     tagline: 'Timeless sophistication for every table.',
     category: 'dark',
-    isPro: false,
+    planTier: 'free',
     colors: {
       primary: '#1F2937',
       secondary: '#F9FAFB',
@@ -86,7 +87,7 @@ export const CURATED_THEMES: CuratedTheme[] = [
     name: 'Ocean Breeze',
     tagline: 'Fresh, calm, and inviting coastal tones.',
     category: 'light',
-    isPro: false,
+    planTier: 'free',
     colors: {
       primary: '#0F4C5C',
       secondary: '#E8F4F8',
@@ -104,7 +105,7 @@ export const CURATED_THEMES: CuratedTheme[] = [
     name: 'Forest Retreat',
     tagline: "Natural shades with a refined organic touch.",
     category: 'dark',
-    isPro: false,
+    planTier: 'free',
     colors: {
       primary: '#234E3F',
       secondary: '#F3F1E7',
@@ -122,7 +123,7 @@ export const CURATED_THEMES: CuratedTheme[] = [
     name: 'Urban Minimal',
     tagline: 'Clean modern design with crisp contrast.',
     category: 'light',
-    isPro: false,
+    planTier: 'free',
     colors: {
       primary: '#374151',
       secondary: '#FFFFFF',
@@ -140,7 +141,7 @@ export const CURATED_THEMES: CuratedTheme[] = [
     name: 'Warm Terracotta',
     tagline: 'Earthy warmth for welcoming dining.',
     category: 'light',
-    isPro: true,
+    planTier: 'plus',
     colors: {
       primary: '#A44A3F',
       secondary: '#FFF3E6',
@@ -158,7 +159,7 @@ export const CURATED_THEMES: CuratedTheme[] = [
     name: 'Midnight Luxe',
     tagline: 'Bold contrast with premium character.',
     category: 'dark',
-    isPro: true,
+    planTier: 'plus',
     colors: {
       primary: '#111827',
       secondary: '#F3F4F6',
@@ -176,7 +177,7 @@ export const CURATED_THEMES: CuratedTheme[] = [
     name: 'Golden Harvest',
     tagline: 'Warm, welcoming, and full of character.',
     category: 'light',
-    isPro: true,
+    planTier: 'plus',
     colors: {
       primary: '#7C4A21',
       secondary: '#FFF8E7',
@@ -194,7 +195,7 @@ export const CURATED_THEMES: CuratedTheme[] = [
     name: 'Rosewood Charm',
     tagline: 'Rich tones with a gentle romantic touch.',
     category: 'light',
-    isPro: true,
+    planTier: 'plus',
     colors: {
       primary: '#722F37',
       secondary: '#FFF5F2',
@@ -212,7 +213,7 @@ export const CURATED_THEMES: CuratedTheme[] = [
     name: 'Coastal Sand',
     tagline: 'Relaxed golden tones inspired by the shore.',
     category: 'light',
-    isPro: true,
+    planTier: 'plus',
     colors: {
       primary: '#2D6A73',
       secondary: '#FAF3E8',
@@ -230,7 +231,7 @@ export const CURATED_THEMES: CuratedTheme[] = [
     name: 'Royal Plum',
     tagline: 'Distinctive elegance and deep wine contrast.',
     category: 'dark',
-    isPro: true,
+    planTier: 'plus',
     colors: {
       primary: '#4A2545',
       secondary: '#FCF7FA',
@@ -248,7 +249,7 @@ export const CURATED_THEMES: CuratedTheme[] = [
     name: 'Olive Garden',
     tagline: 'Organic simplicity and culinary natural warmth.',
     category: 'light',
-    isPro: true,
+    planTier: 'plus',
     colors: {
       primary: '#556B2F',
       secondary: '#F8F5EB',
@@ -266,7 +267,7 @@ export const CURATED_THEMES: CuratedTheme[] = [
     name: 'Crimson Table',
     tagline: 'Rich, expressive, and appetite-enticing.',
     category: 'light',
-    isPro: true,
+    planTier: 'plus',
     colors: {
       primary: '#8B2635',
       secondary: '#FFF8F0',
@@ -291,7 +292,7 @@ export function curatedThemeFromRow(row: ShopThemeRow): CuratedTheme {
     name: row.name,
     tagline: row.tagline,
     category: isDark ? 'dark' : 'light',
-    isPro: row.is_premium,
+    planTier: themeTierFromRow(row),
     colors,
     tokens: createThemeTokens(colors, isDark),
     swatches: [

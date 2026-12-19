@@ -93,11 +93,12 @@ test('new shops start on the brand theme', () => {
   }
 });
 test('themes from the Theme Library become shop owner theme cards', () => {
-  const curated = load('src/components/admin/theme/curatedThemes.ts', { '@/lib/themeUtils': themes });
+  const tiers = load('src/lib/theme-tiers.ts');
+  const curated = load('src/components/admin/theme/curatedThemes.ts', { '@/lib/themeUtils': themes, '@/lib/theme-tiers': tiers });
   const card = curated.curatedThemeFromRow({ id:'uuid-1', slug:'midnight-ember-ab12c', name:'Midnight Ember', tagline:'Smoky and warm.', categories:['Grill'],
-    primary_color:'#101014', secondary_color:'#1E1E24', accent_color:'#FF6B35', is_premium:true, sort_order:0, created_by:null, created_at:'2026-10-12T00:00:00Z', updated_at:'2026-10-12T00:00:00Z' });
+    primary_color:'#101014', secondary_color:'#1E1E24', accent_color:'#FF6B35', is_premium:true, plan_tier:'plus', sort_order:0, created_by:null, created_at:'2026-10-12T00:00:00Z', updated_at:'2026-10-12T00:00:00Z' });
   assert.equal(card.id, 'midnight-ember-ab12c'); assert.equal(card.name, 'Midnight Ember'); assert.equal(card.tagline, 'Smoky and warm.');
-  assert.equal(card.isPro, true); assert.equal(card.category, 'dark');
+  assert.equal(card.planTier, 'plus'); assert.equal(card.category, 'dark');
   assert.equal(JSON.stringify(card.colors), JSON.stringify({ primary:'#101014', secondary:'#1E1E24', accent:'#FF6B35' }));
   assert.equal(card.swatches.map(s => s.hex).join(), '#101014,#1E1E24,#FF6B35');
   const service = load('src/services/theme.service.ts', { '@/lib/supabase': { supabase: {} } }, { Math });
@@ -115,7 +116,7 @@ test('applying a theme changes only the colours and keeps QR settings and onboar
 });
 
 test('active theme sorts to the top of curated themes list', () => {
-  const curated = load('src/components/admin/theme/curatedThemes.ts', { '@/lib/themeUtils': themes });
+  const curated = load('src/components/admin/theme/curatedThemes.ts', { '@/lib/themeUtils': themes, '@/lib/theme-tiers': load('src/lib/theme-tiers.ts') });
   const allCurated = curated.CURATED_THEMES;
   const oceanBreeze = allCurated.find(t => t.name === 'Ocean Breeze');
   assert.ok(oceanBreeze);
@@ -136,4 +137,43 @@ test('active theme sorts to the top of curated themes list', () => {
   });
 
   assert.equal(sorted[0].name, 'Ocean Breeze', 'Active theme must be at the top of the list');
+});
+
+test('theme plans: Free, Plus and Enterprise, with old Pro themes read as Plus', () => {
+  const tiers = load('src/lib/theme-tiers.ts');
+  assert.equal(tiers.THEME_PLAN_TIERS.join(), 'free,plus,enterprise');
+  assert.equal(tiers.THEME_PLAN_TIERS.map(tiers.themeTierLabel).join(), 'Free,Plus,Enterprise');
+  assert.equal(tiers.themeTierFromRow({ plan_tier: 'enterprise', is_premium: true }), 'enterprise');
+  assert.equal(tiers.themeTierFromRow({ plan_tier: 'free', is_premium: false }), 'free');
+  // Rows from before the plan_tier column, or an old "pro" value.
+  assert.equal(tiers.themeTierFromRow({ is_premium: true }), 'plus');
+  assert.equal(tiers.themeTierFromRow({ is_premium: false }), 'free');
+  assert.equal(tiers.themeTierFromRow({ plan_tier: 'Pro' }), 'plus');
+  // Free always; Plus needs custom themes; an Enterprise theme a shop can see is assigned to it.
+  assert.equal(tiers.canApplyTheme('free', false), true);
+  assert.equal(tiers.canApplyTheme('plus', false), false);
+  assert.equal(tiers.canApplyTheme('plus', true), true);
+  assert.equal(tiers.canApplyTheme('enterprise', false), true);
+  for (const tier of tiers.THEME_PLAN_TIERS) assert.ok(tiers.themeTierDescription(tier).length > 10);
+  // Built-in fallback themes use plan tiers too, never the old flag.
+  const curated = load('src/components/admin/theme/curatedThemes.ts', { '@/lib/themeUtils': load('src/lib/themeUtils.ts'), '@/lib/theme-tiers': tiers });
+  assert.ok(curated.CURATED_THEMES.every(t => t.planTier === 'free' || t.planTier === 'plus'));
+  assert.ok(curated.CURATED_THEMES.every(t => !('isPro' in t)));
+});
+
+test('theme assignments: saving adds and removes only the changed shops', async () => {
+  const calls = [];
+  const table = (rows) => {
+    const q = { _f: [], select() { return q; }, eq(k, v) { q._f.push(['eq', k, v]); return q; }, in(k, v) { q._f.push(['in', k, v]); return q; },
+      delete() { q._op = 'delete'; return q; }, insert(v) { calls.push(['insert', v]); return Promise.resolve({ error: null }); },
+      then(res) { if (q._op === 'delete') calls.push(['delete', q._f]); return Promise.resolve({ data: rows, error: null }).then(res); } };
+    return q;
+  };
+  const supabase = { from: () => table([{ shop_id: 'a' }, { shop_id: 'b' }]) };
+  const service = load('src/services/theme.service.ts', { '@/lib/supabase': { supabase } }, { Math, Promise });
+  await service.ThemeService.setAssignments('t1', ['b', 'c']);
+  assert.equal(JSON.stringify(calls), JSON.stringify([
+    ['delete', [['eq', 'theme_id', 't1'], ['in', 'shop_id', ['a']]]],
+    ['insert', [{ theme_id: 't1', shop_id: 'c' }]],
+  ]));
 });

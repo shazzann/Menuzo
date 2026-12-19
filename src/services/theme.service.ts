@@ -41,6 +41,35 @@ export const ThemeService = {
     return data;
   },
 
+  // Company admins see every Enterprise theme assignment; owners only their own shops'.
+  async listAssignments(): Promise<Map<string, string[]>> {
+    const { data, error } = await supabase.from('shop_theme_assignments').select('theme_id, shop_id');
+    if (error) throw error;
+    const byTheme = new Map<string, string[]>();
+    for (const row of data || []) byTheme.set(row.theme_id, [...(byTheme.get(row.theme_id) || []), row.shop_id]);
+    return byTheme;
+  },
+
+  // Makes the theme's assigned shops exactly shopIds.
+  async setAssignments(themeId: string, shopIds: string[]): Promise<void> {
+    const { data, error } = await supabase.from('shop_theme_assignments').select('shop_id').eq('theme_id', themeId);
+    if (error) throw error;
+    const current = new Set((data || []).map(row => row.shop_id));
+    const wanted = new Set(shopIds);
+    const removed = [...current].filter(id => !wanted.has(id));
+    const added = [...wanted].filter(id => !current.has(id));
+    if (removed.length) {
+      const { error: deleteError } = await supabase.from('shop_theme_assignments')
+        .delete().eq('theme_id', themeId).in('shop_id', removed);
+      if (deleteError) throw deleteError;
+    }
+    if (added.length) {
+      const { error: insertError } = await supabase.from('shop_theme_assignments')
+        .insert(added.map(shop_id => ({ theme_id: themeId, shop_id })));
+      if (insertError) throw insertError;
+    }
+  },
+
   async deleteTheme(id: string): Promise<void> {
     const { error } = await supabase.from('shop_themes').delete().eq('id', id);
     if (error) throw error;

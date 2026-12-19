@@ -1,4 +1,4 @@
-import { Palette, Sparkles, Gift, Tag } from 'lucide-react';
+import { Palette, Sparkles, Gift, Building2 } from 'lucide-react';
 import type { AdminTheme } from './types';
 
 interface ThemeStatisticsProps {
@@ -7,14 +7,7 @@ interface ThemeStatisticsProps {
 
 export function ThemeStatistics({ themes }: ThemeStatisticsProps) {
   const totalThemes = themes.length;
-  const premiumThemes = themes.filter((t) => t.isPremium).length;
-  const freeThemes = totalThemes - premiumThemes;
-
-  const uniqueCategories = new Set<string>();
-  themes.forEach((t) => {
-    t.categories?.forEach((c) => uniqueCategories.add(c));
-  });
-  const totalCategories = uniqueCategories.size;
+  const count = (tier: AdminTheme['planTier']) => themes.filter((t) => t.planTier === tier).length;
 
   const stats = [
     {
@@ -25,21 +18,21 @@ export function ThemeStatistics({ themes }: ThemeStatisticsProps) {
     },
     {
       label: 'Free Themes',
-      value: freeThemes,
+      value: count('free'),
       icon: Gift,
       color: 'text-emerald-500 bg-emerald-500/10',
     },
     {
-      label: 'Premium Themes',
-      value: premiumThemes,
+      label: 'Plus Themes',
+      value: count('plus'),
       icon: Sparkles,
       color: 'text-amber-500 bg-amber-500/10',
     },
     {
-      label: 'Categories',
-      value: totalCategories,
-      icon: Tag,
-      color: 'text-blue-500 bg-blue-500/10',
+      label: 'Enterprise Themes',
+      value: count('enterprise'),
+      icon: Building2,
+      color: 'text-violet-500 bg-violet-500/10',
     },
   ];
 
