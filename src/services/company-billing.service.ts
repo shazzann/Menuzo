@@ -1,6 +1,7 @@
 import { getSupabase } from '@/lib/supabase-lazy';
 import type { AdminDashboardOverview, AdminDashboardRevenue, AdminDashboardStats, RevenueRange } from '@/lib/admin-dashboard';
 import type { AdminShopCardRow } from '@/lib/shop-cards';
+import type { AdminShopActivity, AdminShopDetails } from '@/lib/shop-details';
 
 export const CompanyBillingService = {
   async isAdmin() {
@@ -31,6 +32,20 @@ export const CompanyBillingService = {
     const { data, error } = await supabase.rpc('admin_list_shop_cards');
     if (error) throw error;
     return (data as AdminShopCardRow[] | null) || [];
+  },
+  /** One shop's owner, subscription, menu stats, daily views and food images. */
+  async shopDetails(shopId: string): Promise<AdminShopDetails> {
+    const supabase = await getSupabase();
+    const { data, error } = await supabase.rpc('admin_get_shop_details', { p_shop_id: shopId });
+    if (error) throw error;
+    return data as unknown as AdminShopDetails;
+  },
+  /** The owner's sign-ins and the shop's activity for the last 30 days. */
+  async shopActivity(shopId: string): Promise<AdminShopActivity> {
+    const supabase = await getSupabase();
+    const { data, error } = await supabase.rpc('admin_get_shop_activity', { p_shop_id: shopId });
+    if (error) throw error;
+    return data as unknown as AdminShopActivity;
   },
   async subscriptions(query: string, offset: number) {
     const supabase = await getSupabase();
