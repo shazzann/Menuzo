@@ -30,6 +30,9 @@ END $$;
 GRANT SELECT ON public.shop_themes TO anon, authenticated;
 GRANT INSERT, UPDATE, DELETE ON public.shop_themes TO authenticated;
 GRANT SELECT, UPDATE ON public.shops TO authenticated;
+-- Production: signed-out requests cannot run the admin check (security hardening).
+REVOKE EXECUTE ON FUNCTION public.is_company_billing_admin() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.is_company_billing_admin() TO authenticated;
 
 CREATE OR REPLACE FUNCTION auth.role() RETURNS text LANGUAGE sql STABLE AS $$
   SELECT coalesce(nullif(current_setting('request.jwt.claim.role', true), ''), 'anon') $$;
